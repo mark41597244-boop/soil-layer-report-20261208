@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>單桿多深度土壤分層辨識｜研究進度與實驗規劃</title>
+<!-- Fonts: Noto Serif TC (headings/body), IBM Plex Mono & Sans Condensed (survey labels). Falls back to local CJK fonts offline. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME — "SOIL SURVEY SHEET"
+   Map paper, ink linework, soil-hatch legend colours.
+   Change these variables to recolour the whole deck.
+   =========================================== */
+:root{
+  --stage-bg:#cfc8b6; --slide-bg:#F2EEE2;
+  --map:#F2EEE2; --map2:#E9E3D2; --ink:#1D1B17; --ink2:#4a463e; --ink3:#7a7466; --rule:#2b2824; --hair:#cdc4ad;
+  --loam:#B98B4E; --clay:#9C4A2F; --sand:#E2CF98; --water:#2F6E8E; --red:#B3261E; --green:#3F7A3A; --ochre:#B7791F;
+  --serif:'Noto Serif TC','Source Han Serif TC','PMingLiU',serif;
+  --mono:'IBM Plex Mono','Consolas',monospace;
+  --cond:'IBM Plex Sans Condensed','Noto Serif TC',sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES (viewport-base.css, full)
+   =========================================== */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--slide-bg,#fff)}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:var(--slide-bg,#fff)}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+.deck-controls{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1000}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff}
+  .deck-viewport{position:static;overflow:visible;background:#fff}
+  .deck-stage{position:static;width:auto;height:auto;transform:none!important;background:none}
+  .slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:1920px;height:1080px;break-after:page;page-break-after:always}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  .deck-controls,.chrome-out{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important}}
+
+/* ===========================================
+   SHEET FRAME — neat lines, tick borders, header & footer strips
+   =========================================== */
+.slide{color:var(--ink);font-family:var(--serif);transition:opacity .35s ease}
+.slide::before{content:"";position:absolute;inset:44px;border:2px solid var(--rule);pointer-events:none}
+.slide::after{content:"";position:absolute;inset:54px;border:1px solid var(--rule);pointer-events:none}
+.ticks{position:absolute;left:44px;right:44px;height:14px;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 80px);pointer-events:none}
+.ticks.t{top:30px}.ticks.b{bottom:30px}
+.hd{position:absolute;left:96px;right:96px;top:74px;display:flex;justify-content:space-between;align-items:baseline;font:500 20px var(--mono);letter-spacing:.06em;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:10px}
+.hd .sec{color:var(--red);font-weight:600}
+.ft{position:absolute;left:96px;right:96px;bottom:68px;display:flex;justify-content:space-between;font:400 18px var(--mono);color:var(--ink3);border-top:1px solid var(--hair);padding-top:8px}
+.body{position:absolute;left:96px;right:96px;top:140px;bottom:112px}
+
+/* ===========================================
+   TYPOGRAPHY
+   =========================================== */
+h2.t{font:900 62px/1.25 var(--serif);margin-bottom:8px}
+.lede{font:400 calc(28px*var(--k,1))/1.55 var(--serif);color:var(--ink2);margin-bottom:22px;max-width:1560px}
+h3{margin-top:0;font:700 calc(31px*var(--k,1))/1.4 var(--serif);margin-bottom:8px}
+h4{font:700 calc(27px*var(--k,1))/1.4 var(--serif);margin:10px 0 4px}
+p,li{font-size:calc(26px*var(--k,1));line-height:1.6}
+p{margin-bottom:10px}
+ul,ol{padding-left:26px} li{margin:3px 0}
+b{font-weight:700}
+.m{font-family:var(--mono)} .c{font-family:var(--cond)}
+.mut{color:var(--ink2)} .sm{font-size:calc(23px*var(--k,1));line-height:1.55} .xs{font-size:calc(19px*var(--k,1));line-height:1.5;color:var(--ink3)}
+.red{color:var(--red)} .blu{color:var(--water)}
+sub,sup{font-size:.7em}
+
+/* ===========================================
+   COMPONENTS — legend boxes, ruled tables, formula strips, tags
+   =========================================== */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.box{border:1.5px solid var(--rule);background:rgba(255,255,255,.38);padding:18px 26px 16px;position:relative}
+.box.hl{border-width:2.5px;box-shadow:6px 6px 0 var(--hair)}
+.cap{display:inline-block;font:600 calc(17px*var(--k,1)) var(--mono);letter-spacing:.1em;background:var(--ink);color:var(--map);padding:3px 10px;margin:0 0 10px}
+.cap.r{background:var(--red)} .cap.b{background:var(--water)} .cap.o{background:var(--ink3)}
+.fx{font:400 calc(24px*var(--k,1))/1.55 var(--mono);background:var(--map2);border-left:4px solid var(--red);padding:10px 16px;margin:8px 0 12px;white-space:pre;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:calc(23px*var(--k,1));line-height:1.45}
+th,td{border-bottom:1px solid var(--hair);padding:calc(10px*var(--k,1)) 12px;text-align:left;vertical-align:top}
+th{font:600 calc(18px*var(--k,1)) var(--mono);letter-spacing:.06em;color:var(--ink2);border-top:2px solid var(--rule);border-bottom:1.5px solid var(--rule);background:rgba(0,0,0,.025)}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+tr.mine td{background:rgba(179,38,30,.07)}
+tr:last-child td{border-bottom:2px solid var(--rule)}
+.tag{display:inline-block;font:500 17px var(--mono);border:1.2px solid var(--rule);padding:1px 8px;margin:0 4px 4px 0}
+.sw{display:inline-block;width:30px;height:18px;border:1.2px solid var(--rule);vertical-align:-3px;margin-right:8px}
+.note{border:1.5px dashed var(--red);padding:12px 18px;font-size:calc(23px*var(--k,1));line-height:1.55;background:rgba(179,38,30,.04)}
+.note b{color:var(--red)}
+.stat{font:600 calc(50px*var(--k,1))/1.1 var(--mono);color:var(--ink)}
+.stat.r{color:var(--red)}
+.slbl{font:400 calc(19px*var(--k,1))/1.4 var(--cond);color:var(--ink3);margin-top:2px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;font:500 21px var(--cond);color:var(--ink2);margin:4px 0 12px}
+.ctrl label{display:flex;align-items:center;gap:8px}
+.ctrl output{font:600 21px var(--mono);color:var(--red);min-width:70px}
+input[type=range]{accent-color:var(--red);width:170px}
+input[type=checkbox]{accent-color:var(--red);width:18px;height:18px}
+select,input[type=number]{font:500 20px var(--cond);background:#fbfaf6;border:1.5px solid var(--rule);padding:4px 8px;color:var(--ink)}
+input[type=number]{width:110px;font-family:var(--mono)}
+button.tb{font:600 18px var(--mono);letter-spacing:.05em;background:#fbfaf6;border:1.5px solid var(--rule);padding:5px 14px;cursor:pointer;color:var(--ink)}
+button.tb.on{background:var(--ink);color:var(--map)}
+svg text{font-family:var(--cond)}
+.legend{display:flex;gap:22px;flex-wrap:wrap;font:500 20px var(--cond);color:var(--ink2)}
+.legend i{display:inline-block;width:26px;height:4px;vertical-align:middle;margin-right:6px}
+
+/* ===========================================
+   SECTION DIVIDER (part title) — big part label + stratigraphic band
+   =========================================== */
+.div .pn{position:absolute;left:96px;top:230px;font:600 30px var(--mono);color:var(--red);letter-spacing:.14em}
+.div h2{position:absolute;left:92px;top:290px;font:900 120px/1.15 var(--serif)}
+.div .ds{position:absolute;left:96px;top:600px;width:1080px;font:400 31px/1.6 var(--serif);color:var(--ink2)}
+.div .band{position:absolute;right:120px;top:150px;bottom:150px;width:340px;border:2px solid var(--rule);display:flex;flex-direction:column}
+.div .band div{border-bottom:1.5px solid var(--rule)}
+.div .band div:last-child{border-bottom:0}
+.div .toc{position:absolute;left:96px;right:520px;bottom:150px;font:500 22px/1.8 var(--mono);color:var(--ink3);letter-spacing:.02em}
+
+/* ===========================================
+   REVEAL ANIMATIONS — staggered on slide entry
+   =========================================== */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.slide.visible .rv{opacity:1;transform:none}
+.slide.visible .rv:nth-child(2){transition-delay:.08s}.slide.visible .rv:nth-child(3){transition-delay:.16s}.slide.visible .rv:nth-child(4){transition-delay:.24s}.slide.visible .rv:nth-child(5){transition-delay:.32s}
+.dropin{opacity:0;transform:translateY(-26px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.slide.visible .dropin{opacity:1;transform:none}
+@media print{.rv,.dropin{opacity:1!important;transform:none!important}}
+
+/* ===========================================
+   CHROME OUTSIDE THE STAGE — progress, counter, index overlay, edit toggle
+   =========================================== */
+.chrome-out{position:fixed;z-index:900;font:500 13px 'IBM Plex Mono',monospace}
+#prog{left:0;bottom:0;height:3px;background:#B3261E;width:0;transition:width .3s}
+#counter{right:16px;bottom:10px;background:rgba(29,27,23,.82);color:#F2EEE2;padding:4px 10px;cursor:pointer}
+#idx{inset:0;background:rgba(29,27,23,.92);display:none;overflow:auto;padding:40px 6vw;color:#F2EEE2}
+#idx.open{display:block}
+#idx h5{font:600 14px 'IBM Plex Mono';letter-spacing:.14em;color:#e9a39e;margin-bottom:14px}
+#idx ol{columns:3;font:400 15px/1.9 'Noto Serif TC',serif;padding-left:28px}
+#idx a{color:#F2EEE2;text-decoration:none} #idx a:hover{color:#e9a39e}
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;cursor:pointer}
+.edit-toggle{position:fixed;top:14px;left:14px;z-index:10001;opacity:0;pointer-events:none;transition:opacity .3s;font:600 13px 'IBM Plex Mono';background:#1D1B17;color:#F2EEE2;border:0;padding:8px 12px;cursor:pointer}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
+.edit-toggle.active{background:#B3261E}
+body.fitting .rv,body.fitting .dropin{transform:none!important;transition:none!important}
+body.editing [contenteditable=true]{outline:1px dashed rgba(179,38,30,.6);outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- SVG hatch patterns shared by every slide (lithology legend) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<pattern id="pLoam" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#B98B4E"/><path d="M0 8h7M9 8h7" stroke="#1D1B17" stroke-width="1"/><circle cx="8" cy="3" r="1.1" fill="#1D1B17"/></pattern>
+<pattern id="pClay" width="22" height="10" patternUnits="userSpaceOnUse"><rect width="22" height="10" fill="#9C4A2F"/><path d="M0 5h14" stroke="#1D1B17" stroke-width="1.2"/></pattern>
+<pattern id="pSand" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#E2CF98"/><circle cx="3" cy="3" r="1.2" fill="#1D1B17"/><circle cx="9" cy="8" r="1" fill="#1D1B17"/></pattern>
+<pattern id="pWet" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#2F6E8E" opacity=".35"/><path d="M0 10L10 0" stroke="#2F6E8E" stroke-width="1"/></pattern>
+</defs></svg>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =================== COVER =================== -->
+<section class="slide" data-title="封面">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div style="position:absolute;left:120px;top:130px;width:300px;height:780px">
+    <svg class="dropin" style="position:absolute;left:60px;top:0" width="170" height="260"><rect width="170" height="260" fill="url(#pLoam)" stroke="#1D1B17" stroke-width="3"/></svg>
+    <svg class="dropin" style="position:absolute;left:60px;top:260px;transition-delay:.12s" width="170" height="260"><rect width="170" height="260" fill="url(#pClay)" stroke="#1D1B17" stroke-width="3"/></svg>
+    <svg class="dropin" style="position:absolute;left:60px;top:520px;transition-delay:.24s" width="170" height="260"><rect width="170" height="260" fill="url(#pSand)" stroke="#1D1B17" stroke-width="3"/></svg>
+    <div class="dropin" style="position:absolute;left:136px;top:-40px;width:18px;height:820px;background:#fbfaf6;border:1.5px solid #2b2824;border-radius:9px;transition-delay:.4s"></div>
+    <div style="position:absolute;left:131px;top:115px;width:28px;height:30px;background:var(--red)"></div><div style="position:absolute;left:131px;top:375px;width:28px;height:30px;background:var(--red)"></div><div style="position:absolute;left:131px;top:635px;width:28px;height:30px;background:var(--red)"></div>
+    <div class="m xs" style="position:absolute;left:0;top:-8px">0</div><div class="m xs" style="position:absolute;left:0;top:250px">10</div><div class="m xs" style="position:absolute;left:0;top:510px">20</div><div class="m xs" style="position:absolute;left:0;top:770px">30 cm</div>
+    <div class="c" style="position:absolute;left:244px;top:112px;font-size:18px;font-weight:600;white-space:nowrap">Z1 · 5 cm<br><span style="font-weight:400;color:#555">壤土</span></div>
+    <div class="c" style="position:absolute;left:244px;top:372px;font-size:18px;font-weight:600;white-space:nowrap">Z2 · 15 cm<br><span style="font-weight:400;color:#555">黏壤土</span></div>
+    <div class="c" style="position:absolute;left:244px;top:632px;font-size:18px;font-weight:600;white-space:nowrap">Z3 · 25 cm<br><span style="font-weight:400;color:#555">砂土</span></div>
+  </div>
+  <div class="rv m" style="position:absolute;left:640px;top:140px;font-size:20px;font-weight:500;letter-spacing:.16em;color:var(--red)">SHEET 01 · 研究進度與實驗規劃</div>
+  <h1 class="rv" style="position:absolute;left:636px;top:190px;width:1160px;font:900 80px/1.28 var(--serif)">以單桿多區電容感測與<br>事件反應特徵辨識<br>土壤分層結構</h1>
+  <p class="rv c" style="position:absolute;left:640px;top:520px;width:1100px;font-size:26px;line-height:1.5;color:#4a463e">Identifying soil layering with a single multi-zone capacitance probe and event-response features — from level soil columns to slopes.</p>
+  <div class="rv legend" style="position:absolute;left:640px;top:640px;font-family:var(--serif);font-size:19px"><span><span class="sw" style="background:var(--loam)"></span>壤土 Loam</span><span><span class="sw" style="background:var(--clay)"></span>黏壤土 Clay loam</span><span><span class="sw" style="background:var(--sand)"></span>砂土 Sand</span><span><span class="sw" style="background:var(--red)"></span>感測區</span></div>
+  <p class="rv sm mut" style="position:absolute;left:640px;top:700px;width:1000px">本報告區分<b>已查證的文獻與原廠資料</b>、<b>本研究的設計推論</b>、<b>尚待實驗證明的假設</b>三類內容。所有模擬均為簡化模型；排定的 48 次裝填試驗尚未執行。</p>
+  <table style="position:absolute;right:76px;bottom:76px;width:760px;border:2px solid #2b2824;font-size:19px">
+    <tr><td class="m xs" style="width:130px">報告人</td><td>馬可</td><td class="m xs" style="width:110px">日期</td><td>2026.12.08（二）</td></tr>
+    <tr><td class="m xs">場合</td><td>指導教授會議</td><td class="m xs">狀態</td><td>規劃・尚無實測</td></tr>
+  </table>
+</section>
+
+<!-- =================== INDEX =================== -->
+<section class="slide" data-title="圖幅索引（目錄）">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 02 · 圖幅索引</span><span>單桿多深度土壤分層辨識｜2026.12.08</span></div>
+  <div class="body" style="--k:1.333">
+    <h2 class="t rv">圖幅索引：六個部分，依研究邏輯排列</h2>
+    <p class="lede rv">先講土，再講量測工具，再講怎麼放、怎麼試、怎麼判斷；最後回答「有什麼用」以及需要老師決定的事。</p>
+    <div class="rv" style="display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--rule);border-left:2px solid var(--rule)">
+      <div style="border-right:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:22px 26px;height:250px"><div class="m red" style="font-size:16px;letter-spacing:.12em">PART I · 04–12</div><h3 style="font-size:30px;margin:8px 0">研究主題與土壤結構</h3><p class="sm mut">研究問題與定位、背景動機、三相組成、水分移動物理、層界指紋、實驗土質選用與製備</p></div>
+      <div style="border-right:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:22px 26px"><div class="m red" style="font-size:16px;letter-spacing:.12em">PART II · 14–18</div><h3 style="font-size:30px;margin:8px 0">感測器分析與選擇</h3><p class="sm mut">介電原理與 Topp 方程、振盪電路計算、三大干擾、五種方案比較、選擇依據</p></div>
+      <div style="border-right:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:22px 26px"><div class="m red" style="font-size:16px;letter-spacing:.12em">PART III · 20–23</div><h3 style="font-size:30px;margin:8px 0">深度、範圍與事件特徵</h3><p class="sm mut">5／15／25 cm 的判斷依據、薄層可辨識性反例、分層入滲模擬、三個事件特徵</p></div>
+      <div style="border-right:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:22px 26px;height:250px"><div class="m red" style="font-size:16px;letter-spacing:.12em">PART IV · 25–28</div><h3 style="font-size:30px;margin:8px 0">實驗設計與分析</h3><p class="sm mut">五階段驗證、48 次裝填矩陣、灌溉控制 C0／C1／C2、資料處理與評估指標</p></div>
+      <div style="border-right:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:22px 26px"><div class="m red" style="font-size:16px;letter-spacing:.12em">PART V · 30–34</div><h3 style="font-size:30px;margin:8px 0">文獻、效益與市場</h3><p class="sm mut">四條文獻脈絡與研究空白、定位矩陣、學術與應用效益、市場規模與競爭</p></div>
+      <div style="border-right:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:22px 26px"><div class="m red" style="font-size:16px;letter-spacing:.12em">PART VI · 36–42</div><h3 style="font-size:30px;margin:8px 0">進度、決策與問答</h3><p class="sm mut">進度與預算、風險對策、需要老師決定的事、預期提問、參考文獻與必讀清單</p></div>
+    </div>
+    <p class="xs rv" style="margin-top:18px">操作：← → 或空白鍵換頁｜點右下頁碼或按 G 開啟索引｜按 E 進入文字編輯（Ctrl+S 下載編輯版）｜Ctrl+P 可輸出每頁一張的 PDF</p>
+  </div>
+  <div class="ft"><span>SHEET 02</span><span>比例尺 1:1 · 圖例見封面</span></div>
+</section>
+
+<!-- =================== PART I DIVIDER =================== -->
+<section class="slide div" data-title="PART I 研究主題與土壤結構">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="pn rv">PART I</div>
+  <h2 class="rv">研究主題<br>與土壤結構</h2>
+  <p class="ds rv">要用水分訊號判斷分層，得先回答三件事：我們到底想問什麼、土壤本身由什麼組成，以及層界會讓水分訊號留下什麼「指紋」。</p>
+  <div class="band dropin"><div style="flex:1;background:var(--loam)"></div><div style="flex:1;background:var(--clay)"></div><div style="flex:1;background:var(--sand)"></div></div>
+  <div class="toc">04 研究摘要　05 研究問題　06 研究定位　07 背景與動機　08 土壤組成　09 水分物理與層界　10 水力參數　11 實驗土質　12 製備 SOP</div>
+</section>
+
+<!-- =================== ABSTRACT =================== -->
+<section class="slide" data-title="研究摘要">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 研究摘要</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.049">
+    <h2 class="t rv">一句話：便宜的多深度探頭，能不能從「水往下走的反應」看出土層？</h2>
+    <p class="lede rv">不只量「每一層有多濕」，而是從各深度反應的先後與快慢，推回「層界在哪裡、可能是什麼材料」，並附上不確定度。</p>
+    <div class="g2 rv" style="grid-template-columns:1.35fr 1fr">
+      <div class="box"><span class="cap">ABSTRACT 研究摘要</span>
+        <p>土壤含水率的垂直分布決定作物根區可用水量、深層滲漏與坡地入滲行為。商用多深度探頭已能提供分深度含水率，但輸出的是「各深度的水分讀值」，並不直接回答層界位置與材料變化。</p>
+        <p>本研究設計一支單桿三區電容式探頭（TLC555 振盪＋ESP32 脈波計數），在已知層序的土柱中施加受控供水事件，萃取深度間的<b>到達時間差、變化幅度、恢復速率</b>，並與只用靜態讀值的方法比較，檢驗事件特徵是否提高層界與材料辨識能力。驗證由單區訊號篩選、整桿互擾、盲測土柱、平地外部驗證，延伸至可控坡角試驗。</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="box"><span class="cap o">KEYWORDS</span><p class="sm">體積含水率・介電常數・電容感測・層狀土壤入滲・濕潤鋒・毛細屏障・可辨識性・坡地側向流</p></div>
+        <div class="box"><span class="cap r">STATUS 目前狀態</span>
+          <table class="sm"><tr><td>文獻與前案初步檢索</td><td class="n">完成</td></tr><tr><td>實驗設計、紀錄格式</td><td class="n">完成草案</td></tr><tr><td>韌體與匯入工具</td><td class="n">編譯＋測試通過</td></tr><tr><td>硬體試片</td><td class="n red">未製作</td></tr><tr><td>Phase 1 實測</td><td class="n red">0 / 48</td></tr></table></div>
+      </div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>資料狀態：規劃階段</span></div>
+</section>
+
+<!-- =================== RQ & H =================== -->
+<section class="slide" data-title="研究問題與假設">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 研究問題與可否證假設</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.478">
+    <h2 class="t rv">三個研究問題，每一個都可以被實驗否證</h2>
+    <p class="lede rv">每個假設都事先寫好「怎樣算失敗」。失敗不代表研究失敗：它決定下一步要改封裝、改電路，或不把某功能列為主張。</p>
+    <div class="g3 rv">
+      <div class="box hl"><span class="cap">RQ1 · 訊號</span><h3>套管內單區電極在重裝後，能否分辨同一材料的不同體積含水率？</h3>
+        <p class="sm"><b class="red">H1</b>：水分差造成的頻率變化 &gt; 重裝差異＋溫度漂移的 2 倍。門檻於預試後、正式試驗前鎖定。</p>
+        <p class="sm mut"><b>失敗時</b>：先改電極間距、壁厚、封裝或電路；不進入整桿。</p></div>
+      <div class="box hl"><span class="cap">RQ2 · 分層</span><h3>加入事件反應特徵（M1）是否比靜態讀值（M0）更能辨識層界與材料？</h3>
+        <p class="sm"><b class="red">H2</b>：盲測土柱上，M1 的層界誤報＋漏檢率顯著低於 M0。</p>
+        <p class="sm mut"><b>失敗時</b>：事件特徵不列為技術主張；改評估增加測區或其他物理量。</p></div>
+      <div class="box hl"><span class="cap">RQ3 · 坡地</span><h3>平地建立的判讀方法，在坡角增加時退化多少？</h3>
+        <p class="sm"><b class="red">H3</b>：側向流使到達時間差偏移；若不分開「法線深度」與「沿探頭距離」，誤判率上升。</p>
+        <p class="sm mut"><b>失敗時</b>：坡地版本需另建模型，不宣稱平地模型可直接適用。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>依 scientific-critical-thinking：先定問題與獨立單位，再判斷證據</span></div>
+</section>
+
+<!-- =================== POSITIONING =================== -->
+<section class="slide" data-title="研究定位：已有 vs 缺口">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 研究定位</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.363">
+    <h2 class="t rv">多深度探頭不是新東西，新意必須押在「判讀方法」</h2>
+    <p class="lede rv">初步檢索結論：每個組成部分都有人做過；「單桿低成本＋事件特徵判層＋盲測土柱＋坡地延伸」這個組合目前查無直接前例（非完整專利檢索）。</p>
+    <table class="rv">
+      <tr><th style="width:50%">既有成果（已有人做）</th><th>本研究要補的缺口</th></tr>
+      <tr><td>單桿多深度含水率已是商品：Sentek EnviroSCAN 最多 16 個感測器；Campbell SoilVUE10 有 6／9 個深度</td><td>把多深度讀值轉成「<b>層界位置＋材料可能性＋不確定度</b>」，而不只是各深度水分</td></tr>
+      <tr><td>以深度間反應時間判斷優先流與坡地側向流（Lin &amp; Zhou 2008；Graham &amp; Lin 2011）</td><td>把相同的時間差特徵用於<b>材料層界辨識</b>，並在已知層序土柱中<b>盲測</b></td></tr>
+      <tr><td>由水分時間序列推估質地或水力參數（HYDRUS 反推；2025 年 LSTM 質地分類）</td><td>低成本自製感測器、受控事件、分組交叉驗證、可拒判「未知」的完整驗證流程</td></tr>
+      <tr><td>低成本電容模組的特性研究（Placidi et al. 2020）</td><td>套管內多區配置的<b>感測範圍與串擾</b>實測</td></tr>
+    </table>
+    <div class="note rv" style="margin-top:16px"><b>講者提醒</b>：硬體本身不是貢獻。貢獻是一個能被否證的問題：事件反應到底能不能提高層界辨識能力。</div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>來源：Campbell Scientific 產品頁、EJSS、VZJ、Sensors、Soil Systems</span></div>
+</section>
+
+<!-- =================== BACKGROUND =================== -->
+<section class="slide" data-title="研究背景與動機">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 研究背景與動機</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.117">
+    <h2 class="t rv">為什麼要分層看土壤水分？</h2>
+    <p class="lede rv">只看表層一點的濕度，會漏掉兩件事：水是否已經越過根區而浪費，以及水是否卡在不透水層上形成棲止水。兩者都由土壤層次決定。</p>
+    <div class="g3 rv">
+      <div class="box"><div class="stat r">≈ 71%</div><div class="slbl">臺灣農業用水占總用水量（水利署：91–97 年平均 71.3%；2015 年約 71%）</div><p class="sm" style="margin-top:10px">農業是最大用水端。能判斷「水已經到哪一層」，就有機會在根區足夠時停止供水，減少深層滲漏。110、113 年起統計口徑有調整，引用需註明年度。</p></div>
+      <div class="box"><div class="stat r">10²×</div><div class="slbl">三種代表土類飽和導水率差距（Carsel &amp; Parrish 1988 類別值）</div><p class="sm" style="margin-top:10px">黏壤土 7.2×10⁻⁷、壤土 2.9×10⁻⁶、砂土 8.3×10⁻⁵ m/s。透水性差上百倍時，水會在介面減速、堆積或被毛細作用留住，形成可量測的時間差。</p></div>
+      <div class="box"><div class="stat r">坡地</div><div class="slbl">山坡地比例高，降雨入滲與側向流影響農作與邊坡</div><p class="sm" style="margin-top:10px">坡地上的水除了往下也會沿坡流動。深度間時間差可能來自層界，也可能來自側向流，必須以可控坡角試驗分開。</p></div>
+    </div>
+    <div class="g2 rv" style="margin-top:22px">
+      <div class="box"><span class="cap o">剖面調查方法</span><p class="sm">開挖、土鑽：直接但破壞性，無法連續監測。CPT 貫入試驗：成熟分層手段，但需推進設備，阻力與土壤種類並非一對一（USGS、EPA）。GPR／ERT／EMI：面積大，導電或黏土環境中訊號衰減，需專業反演。</p></div>
+      <div class="box"><span class="cap o">多深度水分探頭</span><p class="sm">套管電容、TDR 剖面探頭可連續量測各深度水分；低成本模組便宜但只量單點，易受鹽分、溫度、接觸影響。<b>共同點：輸出是「水分」，不是「層界」。</b></p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>來源：經濟部水利署用水統計；Carsel &amp; Parrish (1988)；USGS CPT 技術說明</span></div>
+</section>
+
+<!-- =================== SOIL PHASES & TEXTURE =================== -->
+<section class="slide" data-title="土壤三相、質地與層次">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 土壤結構分析 ①</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.150">
+    <h2 class="t rv">土壤三相、含水率定義，以及三個常被混用的詞</h2>
+    <p class="lede rv">感測器量的是「體積含水率 θ」；稱重量的是「質量含水率 w」。兩者用乾容重換算，搞混會直接造成 20–30% 的誤差。</p>
+    <div class="g2 rv" style="grid-template-columns:1fr 1.15fr">
+      <div class="box"><span class="cap">三相組成（典型壤土示意）</span>
+        <svg viewBox="0 0 760 92" style="width:100%">
+          <rect x="0" y="8" width="342" height="48" fill="url(#pLoam)" stroke="#1D1B17"/><rect x="342" y="8" width="38" height="48" fill="#4d3b28" stroke="#1D1B17"/>
+          <rect x="380" y="8" width="190" height="48" fill="#2F6E8E" stroke="#1D1B17"/><rect x="570" y="8" width="190" height="48" fill="#fbfaf6" stroke="#1D1B17"/>
+          <text x="171" y="80" text-anchor="middle" font-size="22" fill="#1D1B17">礦物 45%</text><text x="361" y="80" text-anchor="middle" font-size="18" fill="#4a463e">有機質 5%</text>
+          <text x="475" y="80" text-anchor="middle" font-size="22" fill="#1D1B17">水 25%</text><text x="665" y="80" text-anchor="middle" font-size="22" fill="#1D1B17">空氣 25%</text></svg>
+        <div class="fx">θ = V_water / V_total      w = m_water / m_dry
+θ = w × ρb / ρw           ρb = m_dry / V</div>
+        <p class="sm">例：乾土 130 g、濕土 150 g、土體 100 cm³ → w = 0.154、ρb = 1.30 g/cm³、<b>θ = 0.20</b>。質量含水率 15.4% 不能當成體積含水率 20%。</p>
+      </div>
+      <div class="box"><span class="cap">質地 · 構造 · 層次</span>
+        <table class="sm"><tr><th style="width:22%">名詞</th><th>意義</th><th style="width:36%">本研究的處理</th></tr>
+          <tr><td><b>質地</b><br><span class="xs">texture</span></td><td>砂 2–0.05 mm、坋 0.05–0.002 mm、黏粒 &lt;0.002 mm 的比例（USDA）</td><td>粒徑分析確認；分析前只稱「材料 A／B」</td></tr>
+          <tr><td><b>構造</b><br><span class="xs">structure</span></td><td>顆粒聚成團粒、塊狀、片狀的方式，決定大孔隙</td><td>過篩重填，刻意消除構造以控制變因</td></tr>
+          <tr><td><b>層次</b><br><span class="xs">horizon</span></td><td>垂直方向性質不同的層（O、A、B、C 或沉積層）</td><td>分層裝填，人工製造已知層界作為真值</td></tr></table>
+        <p class="xs" style="margin-top:8px">重填土柱與原狀土差在構造與大孔隙 → Phase 4 必須用原狀或現地資料外部驗證。</p>
+      </div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>USDA 粒徑分級；三相比例為教科書典型示意值</span></div>
+</section>
+
+<!-- =================== WATER PHYSICS & FINGERPRINTS =================== -->
+<section class="slide" data-title="水分物理與層界指紋">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 土壤結構分析 ②</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.221">
+    <h2 class="t rv">水怎麼在土裡走，層界又會留下什麼指紋</h2>
+    <p class="lede rv">不同材料的 K(h) 與 θ(h) 不同，是層界會改變水分動態的物理原因。本研究三層土柱刻意同時放入兩種介面。</p>
+    <div class="rv" style="display:grid;grid-template-columns:1fr 1fr 430px;gap:24px">
+      <div class="box"><span class="cap">非飽和水流</span>
+        <p class="sm">Darcy–Buckingham 定律加質量守恆 → Richards 方程（z 向上為正）：</p>
+        <div class="fx">q = −K(h)·∂(h+z)/∂z
+∂θ/∂t = ∂/∂z[K(h)(∂h/∂z+1)]</div>
+        <p class="sm">保水能力以 van Genuchten (1980) 曲線描述：</p>
+        <div class="fx">θ(h) = θr + (θs−θr)
+       / [1+(α|h|)^n]^m
+m = 1 − 1/n</div></div>
+      <div class="box"><span class="cap r">兩種層界指紋</span>
+        <h4>細覆粗：毛細屏障</h4><p class="sm">細質土在上、粗砂在下。上層細孔吸力把水留住，要等上層接近飽和才突破。<b>上層持續升高，下層延遲後陡升。</b></p>
+        <h4>粗覆細：阻水層</h4><p class="sm">透水性高的土在上、低透水層在下。濕潤鋒在介面減速，水在上方堆積成棲止水。<b>上層長時間高含水，下層反應慢而弱。</b></p></div>
+      <div class="box" style="padding:14px"><span class="cap">本研究土柱</span>
+        <svg viewBox="0 0 430 520" style="width:100%">
+          <rect x="40" y="10" width="170" height="160" fill="url(#pLoam)" stroke="#1D1B17" stroke-width="2"/>
+          <rect x="40" y="170" width="170" height="160" fill="url(#pClay)" stroke="#1D1B17" stroke-width="2"/>
+          <rect x="40" y="330" width="170" height="160" fill="url(#pSand)" stroke="#1D1B17" stroke-width="2"/>
+          <text x="30" y="16" text-anchor="end" font-size="18" font-family="IBM Plex Mono">0</text><text x="30" y="175" text-anchor="end" font-size="18" font-family="IBM Plex Mono">10</text><text x="30" y="335" text-anchor="end" font-size="18" font-family="IBM Plex Mono">20</text><text x="30" y="494" text-anchor="end" font-size="18" font-family="IBM Plex Mono">30</text>
+          <line x1="210" y1="170" x2="240" y2="170" stroke="#B3261E" stroke-width="2"/><text x="246" y="162" font-size="22" fill="#B3261E" font-weight="600">介面 1：阻水</text><text x="246" y="184" font-size="20" fill="#4a463e">壤土 → 黏壤土</text>
+          <line x1="210" y1="330" x2="240" y2="330" stroke="#B3261E" stroke-width="2"/><text x="246" y="322" font-size="22" fill="#B3261E" font-weight="600">介面 2：毛細屏障</text><text x="246" y="344" font-size="20" fill="#4a463e">黏壤土 → 砂土</text>
+          <text x="125" y="512" text-anchor="middle" font-size="18" fill="#4a463e">0.60 × 0.25 × 0.30 m</text></svg></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>van Genuchten (1980) SSSAJ 44:892–898</span></div>
+</section>
+
+<!-- =================== SOIL PARAMS =================== -->
+<section class="slide" data-title="代表土類水力參數">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 土壤結構分析 ③</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.246">
+    <h2 class="t rv">三種代表土類的水力參數：為什麼選這三種</h2>
+    <p class="lede rv">選土標準不是「常見」，而是「差異夠大、介面類型齊全」。三者 Ks 跨兩個數量級，排列後同時產生阻水與毛細屏障兩種介面。</p>
+    <table class="rv">
+      <tr><th>土類（USDA）</th><th class="n">θr</th><th class="n">θs</th><th class="n">α (1/m)</th><th class="n">n</th><th class="n">Ks (m/s)</th><th class="n">Ks (cm/d)</th><th>在本研究的角色</th></tr>
+      <tr><td><span class="sw" style="background:var(--loam)"></span>壤土 Loam</td><td class="n">0.078</td><td class="n">0.43</td><td class="n">3.6</td><td class="n">1.56</td><td class="n">2.89×10⁻⁶</td><td class="n">24.96</td><td>上層：中等透水、典型耕作層</td></tr>
+      <tr><td><span class="sw" style="background:var(--clay)"></span>黏壤土 Clay loam</td><td class="n">0.095</td><td class="n">0.41</td><td class="n">1.9</td><td class="n">1.31</td><td class="n">7.22×10⁻⁷</td><td class="n">6.24</td><td>中層：最低透水，製造阻水介面</td></tr>
+      <tr><td><span class="sw" style="background:var(--sand)"></span>砂土 Sand</td><td class="n">0.045</td><td class="n">0.43</td><td class="n">14.5</td><td class="n">2.68</td><td class="n">8.25×10⁻⁵</td><td class="n">712.8</td><td>下層：高透水，製造毛細屏障</td></tr>
+    </table>
+    <div class="g3 rv" style="margin-top:20px">
+      <div class="box"><span class="cap o">α 與 n 的意義</span><p class="sm">α 約為進氣吸力的倒數：砂的 α 大，稍有吸力就排水；n 越大曲線越陡，孔徑分布越均勻。黏壤土 n = 1.31，代表它在很寬的吸力範圍內都緩慢釋水。</p></div>
+      <div class="box"><span class="cap o">對感測訊號的預期</span><p class="sm">壤土層：事件後明顯上升、中速恢復。黏壤土層：反應延遲且幅度小。砂土層：若水突破毛細屏障則陡升、快速排水。這些是需要實驗檢驗的預期，不是結果。</p></div>
+      <div class="box"><span class="cap r">使用限制</span><p class="sm">表中為 Carsel &amp; Parrish (1988) 類別平均值，經 HYDRUS 手冊引列，<b>不是本校土樣實測</b>。實際土樣需以粒徑分析、乾容重，以及可行時的水分特性曲線量測取代。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>Carsel &amp; Parrish (1988) WRR 24(5):755–769</span></div>
+</section>
+
+<!-- =================== MATERIALS =================== -->
+<section class="slide" data-title="實驗土質選用">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 實驗土質選用</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.227">
+    <h2 class="t rv">實驗土質：不同階段用不同的土</h2>
+    <p class="lede rv">原則：先用最容易控制、差異最清楚的材料證明訊號存在，再逐步加入會造成混淆的條件。</p>
+    <div class="g3 rv">
+      <div class="box hl"><span class="cap r">階段 1 · 單區訊號篩選</span>
+        <h4>材料 A：洗淨石英砂（建議）</h4><p class="sm">粒徑均勻、低有機質、低導電度，重填密度容易重現。Placidi et al. (2020) 也以矽砂作為低成本電容感測器的基準介質。用它先回答「套管內電極到底有沒有感測到套管外的水」。</p>
+        <h4>材料 B：過篩壤土（建議）</h4><p class="sm">2 mm 過篩、風乾的壤土或田土；與砂的保水性、介電背景不同，用來檢查是否需要分材料校正。</p>
+        <p class="xs">未做粒徑分析前，只稱為 A、B。</p></div>
+      <div class="box"><span class="cap">階段 3 · 已知層序土柱</span>
+        <h4>壤土／黏壤土／砂土</h4><p class="sm">土槽 0.60 × 0.25 × 0.30 m，三層各 0.10 m。Ks 跨兩個數量級，層序同時包含阻水與毛細屏障（前兩頁）。</p>
+        <h4>盲測配置還要加入</h4><ul class="sm"><li>均質 A、均質 B（無層界對照）</li><li>A 上 B 下、B 上 A 下</li><li><b>同材料不同含水率的「假層界」</b>（測誤報）</li><li><b>夾在兩測區之間的薄層</b>（測漏檢）</li></ul></div>
+      <div class="box"><span class="cap o">階段 2 之後 · 干擾因子</span>
+        <h4>一次只改變一個混淆因素</h4><ul class="sm"><li><b>乾容重</b>：同材料同含水率，不同壓實</li><li><b>鹽分／導電度</b>：以已知濃度溶液配水</li><li><b>溫度</b>：控溫或記錄後做補償比較</li><li><b>有機質</b>：培養土類另組，不共用校正式</li></ul>
+        <p class="sm">Kizito et al. (2008) 指出量測頻率決定電容感測器對質地、導電度、溫度的敏感程度，因此這些干擾一定要分開量。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>A、B 兩種材料為建議方案，需老師確認土樣來源</span></div>
+</section>
+
+<!-- =================== SOP + CALCULATOR =================== -->
+<section class="slide" data-title="土樣製備 SOP＋含水率試算">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 土樣製備與裝填</span><span>PART I 研究主題與土壤結構</span></div>
+  <div class="body" style="--k:1.358">
+    <h2 class="t rv">土樣製備與裝填標準作業（草案）</h2>
+    <p class="lede rv">含水率的「真值」來自稱重回算，不是加水量。初始水、蒸發、排水與灑漏都會讓兩者不同。</p>
+    <div class="g2 rv" style="grid-template-columns:1.1fr 1fr">
+      <div class="box"><span class="cap">SOP · 5 步驟</span><ol>
+        <li>風乾 → 2 mm 過篩 → 混勻；保留子樣做粒徑分析與初始含水率（烘乾法，記錄溫度與恆重判準）。</li>
+        <li>依目標 θ 計算加水量，噴霧拌勻後密封平衡；<b>平衡時間由預試決定</b>，不先固定。</li>
+        <li>每 2 cm 一層分次裝填，固定質量、固定壓實高度控制乾容重（目標值由預試決定）。</li>
+        <li>層界處輕刮表面，避免人工光滑面形成假層界。</li>
+        <li>裝填後稱總重，以稱重回算實際 θ；總重只代表整柱平均，不能當各深度真值。</li></ol></div>
+      <div class="box hl"><span class="cap r">互動 · 稱重回算體積含水率</span>
+        <div class="ctrl"><label>濕土 m<sub>w</sub> (g) <input type="number" id="mw" value="150" step="1"></label><label>乾土 m<sub>d</sub> (g) <input type="number" id="md" value="130" step="1"></label><label>土體 V (cm³) <input type="number" id="vv" value="100" step="1"></label></div>
+        <div class="g3" style="gap:14px;margin-top:14px"><div><div class="stat" id="o_w">–</div><div class="slbl">質量含水率 w</div></div><div><div class="stat" id="o_rb">–</div><div class="slbl">乾容重 ρb (g/cm³)</div></div><div><div class="stat r" id="o_th">–</div><div class="slbl">體積含水率 θ</div></div></div>
+        <p class="sm" style="margin-top:16px">V 要扣除探頭與其他插入物占用的體積；ρw 常溫初算取 1 g/cm³，正式報告記錄溫度。容器尺寸需大於感測影響範圍，否則讀到容器壁。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>METER 土壤特定校正方法文件（容器需涵蓋感測範圍）</span></div>
+</section>
+
+<!-- =================== PART II DIVIDER =================== -->
+<section class="slide div" data-title="PART II 感測器分析與選擇">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="pn rv">PART II</div>
+  <h2 class="rv">感測器分析<br>與選擇</h2>
+  <p class="ds rv">感測器量的其實是「介電常數」，再透過校正換成含水率。要選對工具，得先理解它的原理、它會被什麼騙，以及三種角色的分工。</p>
+  <div class="band dropin"><div style="flex:1;background:var(--map2)"></div><div style="flex:3;background:url(#pWet);background:var(--water)"></div><div style="flex:1;background:var(--map2)"></div></div>
+  <div class="toc">14 介電原理　15 振盪電路　16 三大干擾　17 方案比較　18 選擇依據</div>
+</section>
+
+<!-- =================== DIELECTRIC =================== -->
+<section class="slide" data-title="介電原理與 Topp 方程">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 感測原理</span><span>PART II 感測器分析與選擇</span></div>
+  <div class="body" style="--k:0.926">
+    <h2 class="t rv">為什麼「電容」能量到水：介電常數</h2>
+    <p class="lede rv">水的相對介電常數約 80，礦物顆粒約 3–7，空氣為 1。土裡水越多，整體等效介電常數越大；這個對比是所有介電式水分感測器的基礎。</p>
+    <div class="g2 rv" style="grid-template-columns:1fr 1.05fr">
+      <div class="box"><span class="cap">介電常數對比</span>
+        <svg viewBox="0 0 700 250" style="width:100%">
+          <g font-family="IBM Plex Mono" font-size="20" fill="#4a463e"><text x="0" y="50">空氣</text><text x="0" y="110">礦物</text><text x="0" y="170">濕土</text><text x="0" y="230">水</text></g>
+          <rect x="80" y="32" width="7" height="26" fill="#1D1B17"/><text x="96" y="51" font-size="21" font-family="IBM Plex Mono">1</text>
+          <rect x="80" y="92" width="44" height="26" fill="url(#pLoam)" stroke="#1D1B17"/><text x="132" y="111" font-size="21" font-family="IBM Plex Mono">3–7</text>
+          <rect x="80" y="152" width="170" height="26" fill="url(#pWet)" stroke="#1D1B17"/><text x="258" y="171" font-size="21" font-family="IBM Plex Mono">≈ 10–30</text>
+          <rect x="80" y="212" width="560" height="26" fill="#2F6E8E" stroke="#1D1B17"/><text x="600" y="231" font-size="21" font-family="IBM Plex Mono" fill="#fff">≈ 80</text></svg>
+        <h4>Topp 方程（TDR 經驗式）</h4>
+        <div class="fx">θ = −5.3×10⁻² + 2.92×10⁻² εa
+    − 5.5×10⁻⁴ εa² + 4.3×10⁻⁶ εa³</div>
+        <p class="sm">Topp, Davis &amp; Annan (1980) 以 TDR 量得視介電常數 εa，提出適用多數礦質土的經驗式。高黏粒、高有機質或高鹽土仍需土壤特定校正。</p></div>
+      <div class="box"><span class="cap b">圖 · Topp 曲線</span><svg id="toppChart" viewBox="0 0 640 420" style="width:100%"></svg>
+        <p class="xs">曲線在低 εa 段斜率大：乾燥端的小幅介電變化對應較大的含水率變化，校正在乾端特別重要。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>Topp, Davis &amp; Annan (1980) WRR 16(3):574–582</span></div>
+</section>
+
+<!-- =================== OSCILLATOR =================== -->
+<section class="slide" data-title="振盪電路與頻率計算">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 本研究電路</span><span>PART II 感測器分析與選擇</span></div>
+  <div class="body" style="--k:1.426">
+    <h2 class="t rv">電容 → 頻率 → 計數：本研究的量測鏈</h2>
+    <p class="lede rv">電極與周圍土壤構成電容 C。TLC555 非穩態振盪器把 C 轉成頻率（C 變大、頻率變低）；ESP32 的 PCNT 在固定門控時間內計數脈波，保留原始計數。</p>
+    <div class="g2 rv">
+      <div class="box"><span class="cap">量測鏈與公式</span>
+        <svg viewBox="0 0 760 120" style="width:100%"><g font-size="22" text-anchor="middle">
+          <rect x="2" y="30" width="150" height="60" fill="url(#pWet)" stroke="#1D1B17" stroke-width="1.5"/><text x="77" y="66">土壤＋電極</text>
+          <rect x="202" y="30" width="150" height="60" fill="#fbfaf6" stroke="#1D1B17" stroke-width="1.5"/><text x="277" y="66">TLC555</text>
+          <rect x="402" y="30" width="150" height="60" fill="#fbfaf6" stroke="#1D1B17" stroke-width="1.5"/><text x="477" y="66">ESP32 PCNT</text>
+          <rect x="602" y="30" width="150" height="60" fill="#1D1B17"/><text x="677" y="66" fill="#F2EEE2">N, t, f=N/t</text>
+          <g stroke="#B3261E" stroke-width="2"><line x1="152" y1="60" x2="200" y2="60"/><line x1="352" y1="60" x2="400" y2="60"/><line x1="552" y1="60" x2="600" y2="60"/></g>
+          <g font-family="IBM Plex Mono" font-size="17" fill="#B3261E"><text x="176" y="22">C</text><text x="376" y="22">f</text><text x="576" y="22">計數</text></g></g></svg>
+        <div class="fx">f ≈ 1 / [ ln2 · (RA + 2RB) · C_total ]
+C_total = C_soil,eff + C_parasitic
+df/f ≈ −dC_soil,eff / C_total</div>
+        <p class="sm">TI 資料表建議基本時間公式用於 100 kHz 以下；高頻需考慮傳播延遲與放電導通電阻。首輪先以已知 C0G 固定電容替代電極，驗證電路本身。</p></div>
+      <div class="box hl"><span class="cap r">互動 · 頻率與靈敏度試算</span>
+        <div class="ctrl"><label>RA (kΩ) <input type="number" id="ra" value="10" step="1"></label><label>RB (kΩ) <input type="number" id="rb" value="100" step="5"></label></div>
+        <div class="ctrl"><label>C<sub>total</sub> (pF) <input type="range" id="cc" min="50" max="1500" value="100" step="10" style="width:300px"><output id="cco">100</output></label></div>
+        <div class="g3" style="gap:14px;margin-top:10px"><div><div class="stat" id="f_out" style="font-size:34px">–</div><div class="slbl">理想頻率</div></div><div><div class="stat r" id="f_sens" style="font-size:34px">–</div><div class="slbl">ΔC = +10 pF 時頻率變化</div></div><div><div class="stat" id="f_par" style="font-size:34px">–</div><div class="slbl">寄生 50 pF 時，有效訊號剩下</div></div></div>
+        <p class="sm" style="margin-top:14px">1 秒門控的計數量級為 1 Hz，但<b>不能直接當成水分解析度</b>：時基誤差、漏脈波、電源與溫度漂移另計。100 pF 約 68.7 kHz；1000 pF 約 6.87 kHz。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>TI TLC555 Rev. K 資料表 p.3, 15–16；RA/RB 為試算起點，非定案</span></div>
+</section>
+
+<!-- =================== INTERFERENCE =================== -->
+<section class="slide" data-title="三大干擾來源">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 干擾分析</span><span>PART II 感測器分析與選擇</span></div>
+  <div class="body" style="--k:1.232">
+    <h2 class="t rv">必須正視的三個干擾來源</h2>
+    <p class="lede rv">這一頁要主動講，不要等老師問。立場是：低成本電路先確認「有沒有可重複的分深度訊號」；干擾太大就改電路，不用演算法硬補。</p>
+    <div class="g3 rv">
+      <div class="box hl"><span class="cap r">風險最高 · 導電度與頻率</span><h3>kHz vs 70 MHz</h3>
+        <p class="sm">Kizito et al. (2008) 在 5–150 MHz 測試 ECH₂O 感測器：<b>70 MHz</b> 時對質地、導電度、溫度的敏感度最低，單一校正曲線適用所測礦質土，誤差約 2%。</p>
+        <p class="sm">本研究 555 振盪在 <b>kHz 等級</b>，遠低於此，預期對鹽分與介電損耗更敏感。Phase 2 必須量化；必要時改用高頻振盪方案。</p></div>
+      <div class="box"><span class="cap">寄生電容與套管</span><h3>訊號被稀釋</h3>
+        <p class="sm">感測電場要穿過套管壁才到土壤。壁厚、管內氣隙、導線長度都會增加 C_parasitic，稀釋土壤造成的變化（見上一頁試算）。</p>
+        <p class="sm">對策：比較裸電極、包管、不同壁厚三種試片；縮短導線、前端電路靠近電極；每次保留固定電容基準。</p></div>
+      <div class="box"><span class="cap">安裝接觸與沿桿流</span><h3>時間差被扭曲</h3>
+        <p class="sm">探頭與土壤間的空隙讓讀值偏低；Campbell 在 SoilVUE10 設計說明中指出，光滑桿側會讓水沿桿壁比正常更快更深流下（優先流）。</p>
+        <p class="sm">沿桿流會<b>直接扭曲深度間時間差</b>，而這正是本研究要用的特徵 → 盲測中必須檢查，並比較不同安裝方式。</p></div>
+    </div>
+    <p class="xs rv" style="margin-top:16px">濕土封裝漏電、PCB 污染、凝露與接觸氣隙都可能偽裝成水分變化；三區同時振盪與輪流啟用需比較串擾，RESET 禁用不代表電極不存在耦合。</p>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>Kizito et al. (2008) J. Hydrol. 352:367–378；Campbell SoilVUE10 產品頁</span></div>
+</section>
+
+<!-- =================== SENSOR TABLE =================== -->
+<section class="slide" data-title="感測器方案比較">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 感測器方案比較</span><span>PART II 感測器分析與選擇</span></div>
+  <div class="body" style="--k:1.046">
+    <h2 class="t rv">五種方案，三種角色</h2>
+    <div class="ctrl rv" id="sensorTabs"><button class="tb on" data-f="all">全部</button><button class="tb" data-f="ref">參考／對照</button><button class="tb" data-f="mine">本研究自製</button><button class="tb" data-f="com">市售多深度</button></div>
+    <table id="sensorTable" class="rv">
+      <thead><tr><th style="width:15%">方案</th><th style="width:15%">原理</th><th style="width:10%">深度數</th><th>量測範圍與精度依據</th><th style="width:14%">價格等級</th><th style="width:21%">本研究角色</th></tr></thead>
+      <tbody>
+        <tr data-k="com"><td><b>Sentek EnviroSCAN</b><br><span class="xs">套管式</span></td><td>高頻電容，電場穿過套管</td><td>最多 16</td><td>99% 讀值來自管壁外約 10 cm 內（Campbell 型錄）；主要軸向範圍約 10 cm（Paltineanu &amp; Starr 1997）</td><td>研究級</td><td>深度與範圍設計的主要參考；Campbell 頁面標示已停售</td></tr>
+        <tr data-k="com"><td><b>Campbell SoilVUE10</b><br><span class="xs">直插式</span></td><td>TDR</td><td>6（0.5 m）<br>9（1 m）</td><td>以 5 cm 手鑽孔安裝；高黏粒或高有機質土建議場址校正</td><td>研究級</td><td>競品基準；其「光滑桿造成優先流」的論述是重要警示</td></tr>
+        <tr data-k="ref"><td><b>METER TEROS 10</b><br><span class="xs">單點</span></td><td>電容，類比輸出 1–2.5 V</td><td>1</td><td>原廠描述量測影響體積約 430 mL；有校正與安裝文件</td><td>US$145（臺灣報價待確認）</td><td><b>參考儀器</b>：優先借用，校驗自製電路</td></tr>
+        <tr data-k="ref"><td><b>DFRobot SEN0193</b><br><span class="xs">單點</span></td><td>電容，類比電壓</td><td>1</td><td>無研究級精度保證，需自行校正</td><td>約 NT$214</td><td><b>流程基線</b>：建立讀取、紀錄、匯入流程</td></tr>
+        <tr data-k="mine" class="mine"><td><b>本研究三區探頭</b><br><span class="xs">單桿、套管內</span></td><td>TLC555 電容－頻率＋ESP32 PCNT</td><td>3（50／150／250 mm）</td><td><b class="red">未知</b>：感測範圍、靈敏度、互擾都要實測</td><td>啟動 NT$2,900；三支原型估算 NT$13,800</td><td><b>研究對象</b>：可重複的分深度訊號與事件特徵</td></tr>
+      </tbody></table>
+    <p class="xs rv">點上方按鈕篩選。價格為官網標價或查詢頁價格，未含運費稅額，非報價。</p>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>Campbell Scientific 型錄；METER TEROS 10 產品頁與手冊；DigiKey／element14 查詢</span></div>
+</section>
+
+<!-- =================== SELECTION RATIONALE =================== -->
+<section class="slide" data-title="選擇依據與已完成準備">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 選擇依據</span><span>PART II 感測器分析與選擇</span></div>
+  <div class="body" style="--k:1.158">
+    <h2 class="t rv">為什麼這樣選：四個決策理由</h2>
+    <p class="lede rv">研究需要一個「參考值」、一個「便宜的流程基線」，以及真正的「研究對象」，三者不能互相取代。</p>
+    <div class="g2 rv" style="grid-template-columns:1.2fr 1fr">
+      <div class="box hl"><span class="cap">決策理由</span>
+        <h4>① 可追溯性</h4><p class="sm">自製電路的讀值必須能對照一個有原廠文件的參考儀器（TEROS 10），否則無法說明誤差來源。</p>
+        <h4>② 原始訊號可保存</h4><p class="sm">計數 N、門控時間 t、f = N/t 全部保留，不在韌體裡先轉成「濕度百分比」，方便日後換校正式。</p>
+        <h4>③ 單桿多區</h4><p class="sm">研究目標是「一支裝置」取得多深度資料，所以自製探頭採單桿三區，而不是三支單點感測器。</p>
+        <h4>④ 成本可比較</h4><p class="sm">比的是「同深度數、同驗證任務」的總成本：到貨、安裝、校正、維修、壽命，不是只比電路材料費。</p></div>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="box"><span class="cap b">已完成 · 2026-10-24～27</span><ul class="sm">
+          <li>兩份韌體（原始 ADC、PCNT 頻率計數）以 Arduino-ESP32 3.3.12 編譯成功</li>
+          <li>頻率匯入工具：保存原始位元組與 SHA-256，檢查序號缺口、重啟、未完成紀錄</li>
+          <li>23 組人工資料測試通過（ADC 7＋頻率 16）</li>
+          <li>單區固定電容台架接線包：原理圖、腳位、網路表、測試點</li></ul></div>
+        <div class="note"><b>注意</b>：以上只證明軟體與文件，<b>不是</b>硬體或感測性能的證據。仍需實體波形、套管試片讀值與稱重紀錄。</div>
+      </div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>compile_audit.json；solo_starter/bench_wiring</span></div>
+</section>
+
+<!-- =================== PART III DIVIDER =================== -->
+<section class="slide div" data-title="PART III 深度、範圍與事件特徵">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="pn rv">PART III</div>
+  <h2 class="rv">深度、範圍<br>與事件特徵</h2>
+  <p class="ds rv">感測器量到的不是一個點，而是一個影響範圍。深度怎麼放，取決於土層厚度、感測範圍與離邊界的距離；放對了，才有可能讀出事件的時間差。</p>
+  <div class="band dropin"><div style="flex:1;background:var(--loam)"></div><div style="flex:1;background:var(--clay)"></div><div style="flex:1;background:var(--sand)"></div></div>
+  <div class="toc">20 判斷依據　21 可辨識性　22 入滲模擬　23 三個特徵</div>
+</section>
+
+<!-- =================== DEPTH RATIONALE =================== -->
+<section class="slide" data-title="深度與範圍判斷依據">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 深度與範圍</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <div class="body" style="--k:1.008">
+    <h2 class="t rv">為什麼放在 5／15／25 cm？</h2>
+    <p class="lede rv">測區中心放在每層中點，離每個層界都有 5 cm。只要單區的軸向半寬小於 5 cm，每區主要只看到一層，這個條件必須實測。</p>
+    <div class="rv" style="display:grid;grid-template-columns:1fr 380px;gap:26px">
+      <table><tr><th style="width:18%">依據</th><th style="width:34%">數值／來源</th><th>設計推論</th></tr>
+        <tr><td><b>土柱層厚</b></td><td>三層各 10 cm，總深 30 cm</td><td>中心放在 5／15／25 cm，對齊層中點</td></tr>
+        <tr><td><b>軸向範圍</b></td><td>套管電容主要深度區間約 10 cm（Paltineanu &amp; Starr 1997）</td><td>半寬 &lt; 5 cm 才不跨層；接近 10 cm 則相鄰區重疊，需實測</td></tr>
+        <tr><td><b>徑向範圍</b></td><td>約管壁外 10 cm（Campbell 型錄；原廠數據，需實測）</td><td>槽寬 25 cm，置中時離側壁 12.5 cm，屬邊緣安全，需邊界試驗確認</td></tr>
+        <tr><td><b>表面與底部</b></td><td>最淺測區距土面 5 cm</td><td>上方影響範圍 &gt; 5 cm 會量到空氣；做「逐步加深埋設」試驗</td></tr>
+        <tr><td><b>單點參考</b></td><td>TEROS 10 約 430 mL（原廠）</td><td>參考儀器也有體積，不能當成點真值</td></tr>
+        <tr><td><b>軸向響應</b></td><td>Evett, Tolk &amp; Howell (2006) 比較剖面感測器軸向響應</td><td>以「移動已知界面」方法量測本探頭的響應曲線</td></tr>
+        <tr><td><b>產品延伸</b></td><td>候選桿長 350 mm，測區 50／150／250 mm</td><td>與土柱同尺度，便於從土柱移到現地</td></tr></table>
+      <div class="box" style="padding:12px"><span class="cap">剖面配置</span>
+        <svg viewBox="0 0 360 560" style="width:100%">
+          <rect x="70" y="20" width="200" height="170" fill="url(#pLoam)" stroke="#1D1B17" stroke-width="2"/><rect x="70" y="190" width="200" height="170" fill="url(#pClay)" stroke="#1D1B17" stroke-width="2"/><rect x="70" y="360" width="200" height="170" fill="url(#pSand)" stroke="#1D1B17" stroke-width="2"/>
+          <g fill="#B3261E" opacity=".2"><rect x="100" y="22" width="140" height="166"/><rect x="100" y="192" width="140" height="166"/><rect x="100" y="362" width="140" height="166"/></g>
+          <rect x="160" y="0" width="20" height="545" rx="10" fill="#fbfaf6" stroke="#1D1B17" stroke-width="1.5"/>
+          <g fill="#B3261E"><rect x="155" y="90" width="30" height="34"/><rect x="155" y="258" width="30" height="34"/><rect x="155" y="428" width="30" height="34"/></g>
+          <g font-family="IBM Plex Mono" font-size="20" fill="#1D1B17"><text x="60" y="26" text-anchor="end">0</text><text x="60" y="196" text-anchor="end">10</text><text x="60" y="366" text-anchor="end">20</text><text x="60" y="536" text-anchor="end">30</text></g>
+          <g font-size="20" fill="#B3261E" font-weight="600"><text x="280" y="112">5 cm</text><text x="280" y="280">15 cm</text><text x="280" y="450">25 cm</text></g></svg>
+        <p class="xs">淡紅區＝假設半寬 ±5 cm 的影響範圍。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>Paltineanu &amp; Starr (1997) SSSAJ 61:1576–1585；Evett et al. (2006) VZJ 5(3):894–907</span></div>
+</section>
+
+<!-- =================== IDENTIFIABILITY =================== -->
+<section class="slide" data-title="可辨識性：薄層反例（互動）">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 可辨識性分析</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <div class="body" style="--k:0.860">
+    <h2 class="t rv">三個測區看得見中間的薄層嗎？</h2>
+    <p class="lede rv">若兩種地下狀態產生同一組觀測，任何演算法都不可能保證選對。背景含水率 0.20；在 90–110 mm 放一層 0.40 的薄層，比較有無薄層時的讀值。</p>
+    <div class="rv" style="display:grid;grid-template-columns:1.15fr 1fr;gap:26px">
+      <div class="box"><span class="cap r">互動 · 調整影響範圍與取樣方式</span>
+        <div class="ctrl"><label><input type="checkbox" id="thin" checked> 加入薄層</label><label>影響範圍 <input type="range" id="win" min="10" max="120" value="30" step="5"><output id="wino">30 mm</output></label><label><input type="checkbox" id="scan"> 改為每 10 mm 掃描</label></div>
+        <svg id="idChart" viewBox="0 0 720 430" style="width:100%"></svg></div>
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="box"><span class="cap">即時判讀</span><p id="idMsg" style="font-size:22px"></p></div>
+        <div class="box"><span class="cap o">怎麼讀這張圖</span><ul class="sm"><li>藍線：真實含水率剖面</li><li>紅點：各測區讀值（中心上下各半個影響範圍的平均）</li><li>右側淡紅條：每區的影響範圍</li><li>範圍 10–60 mm 時三區讀值都是 [0.20, 0.20, 0.20]，與無薄層完全相同；拉到 100 mm 才變成 [0.22, 0.22, 0.20]</li></ul></div>
+        <div class="note"><b>結論</b>：三區有盲區，「三區」不是最終定案。固定三區、增加測區、深度掃描三種方案會用同一批土柱真值比較；掃描步距 ≠ 地質解析度。</div>
+      </div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>數學反例，非土壤實驗；對應程式 experiment/identifiability.py</span></div>
+</section>
+
+<!-- =================== SIMULATION =================== -->
+<section class="slide" data-title="分層入滲模擬（互動）">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 事件反應模擬</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <div class="body" style="--k:1.497">
+    <h2 class="t rv" style="font-size:44px">同一場「降雨」，不同層序長出不同曲線</h2>
+    <div class="ctrl rv"><label>層序 <select id="order">
+      <option value="L,C,S">壤土／黏壤土／砂土（原設計）</option><option value="L,L,L">均質壤土（無層界對照）</option><option value="S,C,L">砂土／黏壤土／壤土（反轉）</option><option value="S,S,L">砂土／砂土／壤土（粗覆細）</option><option value="L,L,S">壤土／壤土／砂土（細覆粗）</option></select></label>
+      <label>供水強度 <input type="range" id="rain" min="10" max="120" value="60" step="5"><output id="raino">60 mm/h</output></label>
+      <label>坡角 β <input type="range" id="beta" min="0" max="40" value="0" step="5"><output id="betao">0°</output></label>
+      <label>感測半寬 <input type="range" id="hw" min="0.5" max="5" value="1" step="0.5"><output id="hwo">1 cm</output></label></div>
+    <div class="rv" style="display:grid;grid-template-columns:330px 1fr;gap:24px">
+      <div class="box" style="padding:12px 14px"><svg id="colSvg" viewBox="0 0 290 400" style="width:100%"></svg>
+        <div class="ctrl" style="margin:4px 0 0"><label>時間 <input type="range" id="tt" min="0" max="90" value="45" step="1" style="width:150px"><output id="tto">45 min</output></label></div></div>
+      <div class="box" style="padding:12px 18px"><svg id="simChart" viewBox="0 0 1100 380" style="width:100%"></svg>
+        <div class="legend" style="margin:2px 0 8px"><span><i style="background:#B7791F"></i>5 cm 測區</span><span><i style="background:#2F6E8E"></i>15 cm 測區</span><span><i style="background:#3F7A3A"></i>25 cm 測區</span><span><i style="background:#cdc4ad;height:12px"></i>供水 0–60 min</span><span><i style="border-top:2px dashed #4a463e;background:none"></i>到達時間</span></div>
+        <div class="g4" id="simStats"></div></div>
+    </div>
+    <p class="xs rv" style="margin-top:8px">分層 Green–Ampt 簡化模型；Carsel &amp; Parrish 類別參數，初始 θi = 0.25；側向均勻、無蒸發、無遲滯、無優先流、無停水後再分布。坡角只以 cosβ 縮小法線重力項，<b>沒有沿坡側向流</b>，不能據此判斷坡地影響小。正式研究以 HYDRUS-1D／2D 對照。</p>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>Green &amp; Ampt (1911)；Carsel &amp; Parrish (1988)；教學用模型，非實測</span></div>
+</section>
+
+<!-- =================== FEATURES =================== -->
+<section class="slide" data-title="三個事件反應特徵">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 事件反應特徵</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <div class="body" style="--k:1.205">
+    <h2 class="t rv">從曲線萃取三個特徵</h2>
+    <p class="lede rv">靜態讀值只告訴我們「現在多濕」；事件特徵描述「水怎麼來、怎麼走」，後者才可能帶有材料與層界資訊。</p>
+    <div class="g3 rv">
+      <div class="box hl"><span class="cap r">特徵 1</span><h3>到達時間 t<sub>arr</sub> 與時間差 Δt</h3>
+        <svg viewBox="0 0 460 170" style="width:100%"><path d="M10 140 H120 L160 40 H450" fill="none" stroke="#B7791F" stroke-width="3"/><path d="M10 140 H250 L300 60 H450" fill="none" stroke="#2F6E8E" stroke-width="3"/><g stroke="#4a463e" stroke-dasharray="4 4"><line x1="140" y1="20" x2="140" y2="160"/><line x1="275" y1="20" x2="275" y2="160"/></g><path d="M140 160 H275" stroke="#B3261E" stroke-width="2"/><text x="207" y="156" text-anchor="middle" font-size="21" fill="#B3261E">Δt</text></svg>
+        <p class="sm">讀值升過「初始值＋一半增幅」的時刻。相鄰測區 Δz／Δt 得表觀推進速度 v；<b>層界會讓 v 突變</b>。沒有可辨識事件時不得強行輸出。</p></div>
+      <div class="box hl"><span class="cap r">特徵 2</span><h3>變化幅度 Δθ<sub>max</sub></h3>
+        <svg viewBox="0 0 460 170" style="width:100%"><path d="M10 140 H120 L170 30 H450" fill="none" stroke="#B7791F" stroke-width="3"/><path d="M10 140 H200 L260 105 H450" fill="none" stroke="#9C4A2F" stroke-width="3"/><g stroke="#B3261E" stroke-width="2"><line x1="400" y1="140" x2="400" y2="30"/><line x1="430" y1="140" x2="430" y2="105"/></g><text x="392" y="90" text-anchor="end" font-size="20" fill="#B3261E">大</text><text x="425" y="128" text-anchor="end" font-size="20" fill="#B3261E">小</text></svg>
+        <p class="sm">事件造成的最大增量。阻水層上方幅度大且持久；毛細屏障下方幅度出現得晚而陡。同水分但不同材料，幅度可能不同。</p></div>
+      <div class="box hl"><span class="cap r">特徵 3</span><h3>恢復速率 τ</h3>
+        <svg viewBox="0 0 460 170" style="width:100%"><path d="M10 140 L60 30 Q140 30 200 90 T450 128" fill="none" stroke="#2F6E8E" stroke-width="3"/><path d="M10 140 L60 30 Q110 30 140 110 T450 138" fill="none" stroke="#3F7A3A" stroke-width="3"/><text x="300" y="80" font-size="20" fill="#2F6E8E">τ 大：排水慢</text><text x="180" y="160" font-size="20" fill="#3F7A3A">τ 小：排水快</text></svg>
+        <div class="fx">θ(t) = θ∞ + (θp − θ∞)·e^(−t/τ)</div>
+        <p class="sm">停水後擬合，τ 反映排水與再分布能力。</p></div>
+    </div>
+    <p class="sm rv" style="margin-top:16px"><b>比較架構：</b>M0 只用靜態讀值 → M1 加入 t<sub>arr</sub>、Δt、Δθ<sub>max</sub>、τ → M2 再加外部圖資。同一保留測試集評估；判層與材料分類分開評分。</p>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>示意曲線，非資料；特徵定義於正式試驗前鎖定</span></div>
+</section>
+
+<!-- =================== PART IV DIVIDER =================== -->
+<section class="slide div" data-title="PART IV 實驗設計與分析">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="pn rv">PART IV</div>
+  <h2 class="rv">實驗設計<br>與分析</h2>
+  <p class="ds rv">依實驗設計三原則：隨機化、在正確層級重複、區組化。每一階段先寫好通過門檻再看數據；前一階段沒通過，就不進下一階段。</p>
+  <div class="band dropin"><div style="flex:1;background:var(--map2)"></div><div style="flex:1;background:var(--sand)"></div><div style="flex:1;background:var(--loam)"></div><div style="flex:1;background:var(--clay)"></div><div style="flex:1;background:var(--ink)"></div></div>
+  <div class="toc">25 五階段　26 裝填矩陣　27 灌溉控制　28 分析與指標</div>
+</section>
+
+<!-- =================== PHASES =================== -->
+<section class="slide" data-title="五階段驗證流程">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 五階段驗證</span><span>PART IV 實驗設計與分析</span></div>
+  <div class="body" style="--k:1.213">
+    <h2 class="t rv">五階段，每一階段都可以失敗</h2>
+    <table class="rv">
+      <tr><th style="width:12%">階段</th><th style="width:28%">要回答的問題</th><th>設計重點</th><th style="width:20%">不通過時</th></tr>
+      <tr><td><b class="red">P1</b><br>單區篩選</td><td>套管內單區電極能否在重裝後分辨同材料的不同 θ？</td><td>2 材料 × 4 水分 × 3 電路 × 2 重裝 ＝ 48 次；電路與日期為區組，日內隨機。同一次裝填的時間序列只算一個觀測。</td><td>改封裝或電路；不做整桿</td></tr>
+      <tr><td><b class="red">P2</b><br>整桿互擾</td><td>三區之間串擾多大？干擾因子影響多大？</td><td>三支獨立製作原型；同時振盪 vs 輪流啟用；單獨改變乾容重、鹽分、溫度。</td><td>改電路架構或頻率</td></tr>
+      <tr><td><b class="red">P3</b><br>盲測土柱</td><td>事件特徵（M1）是否優於靜態讀值（M0）？</td><td>配置由他人保管，分析者不看層序；含假層界與薄層反例；脈衝 20 mL 或 60 mm/h 情境。</td><td>事件特徵不列為主張</td></tr>
+      <tr><td><b class="red">P4</b><br>平地外部</td><td>換場址、換土樣批次後還準嗎？</td><td>未參與校正的場址與批次，以獨立取樣或剖面為真值。</td><td>縮小宣稱適用範圍</td></tr>
+      <tr><td><b class="red">P5</b><br>坡地遷移</td><td>坡角增加時退化多少？</td><td>可控坡角土槽 → 場址；槽體座標 z 沿土面法線，Z = Z0 + x·sinα − z·cosα；上下游各設剖面。</td><td>坡地另建模型</td></tr>
+    </table>
+    <p class="sm rv" style="margin-top:12px"><b>P1 通過門檻（待老師確認後填入）</b>：最低有用水分差 __ m³/m³｜允許 RMSE __ m³/m³｜允許重裝偏差 __｜最長穩定時間 __ 分鐘。預試資料用來選門檻，不能再當確認性證據。</p>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>依 experimental-design：randomization · replication · blocking</span></div>
+</section>
+
+<!-- =================== MATRIX =================== -->
+<section class="slide" data-title="Phase 1 裝填矩陣（互動）">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · Phase 1 裝填矩陣</span><span>PART IV 實驗設計與分析</span></div>
+  <div class="body" style="--k:1.065">
+    <h2 class="t rv">48 次裝填：隨機化與防偽重複</h2>
+    <p class="lede rv">每格是一次裝填。底色深淺＝水分狀態 W1–W4；紅虛線框＝第 2 次重裝。按下按鈕示範隨機排序；正式排程以固定種子產生並存檔。</p>
+    <div class="rv" style="display:grid;grid-template-columns:1.5fr 1fr;gap:26px">
+      <div class="box"><div class="ctrl" style="margin-top:0"><button class="tb" id="shuffle">重新隨機排序</button><button class="tb" id="unshuffle">依因子排列</button><span class="legend"><span><span class="sw" style="background:rgba(226,207,152,.9)"></span>材料 A</span><span><span class="sw" style="background:rgba(185,139,78,.9)"></span>材料 B</span></span></div>
+        <div id="matrix" style="display:grid;grid-template-columns:repeat(8,1fr);gap:7px"></div></div>
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="box"><span class="cap">獨立單位是什麼？</span><p class="sm">是「一次裝填」或「一塊電路」，不是一筆讀值。時間序列不能膨脹成幾千個獨立樣本；兩次重裝量化安裝差異，不能當成六塊電路。</p></div>
+        <div class="box"><span class="cap">區組與順序</span><p class="sm">每個工作日都包含兩種材料與高低水分，日內隨機；電路與日期都保留為區組因素。每次先量固定參考件，確認無殘水與基線飄移。</p></div>
+        <div class="box"><span class="cap r">樣本數說明</span><p class="sm">48 次是探索性可行性規模，<b>不是</b>依檢定力估算的確認性樣本數。預試取得雜訊後，以 statistical-power 方法重估。</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>planned_runs_48.csv：48 列全部 NOT_RUN</span></div>
+</section>
+
+<!-- =================== IRRIGATION =================== -->
+<section class="slide" data-title="應用驗證：灌溉控制 C0/C1/C2">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 應用驗證</span><span>PART IV 實驗設計與分析</span></div>
+  <div class="body" style="--k:1.281">
+    <h2 class="t rv">應用驗證：深層資訊能不能讓灌溉更省？</h2>
+    <p class="lede rv">在相同脈衝供水與等待條件下，加入深層含水限制、再加入深層上升趨勢，能否減少非必要供水及底排，同時維持淺層含水需求？</p>
+    <div class="g2 rv">
+      <div class="box"><span class="cap">三組條件（S-control-0.2）</span>
+        <table class="sm"><tr><th>條件</th><th>C0</th><th>C1</th><th>C2</th></tr>
+          <tr><td>淺層需求、遲滯</td><td>相同</td><td>相同</td><td>相同</td></tr>
+          <tr><td>脈衝劑量、最大開泵時間</td><td>相同</td><td>相同</td><td>相同</td></tr>
+          <tr><td>停水後等待與回讀</td><td>相同</td><td>相同</td><td>相同</td></tr>
+          <tr><td>深層絕對含水限制</td><td>—</td><td><b>有</b></td><td><b>有</b></td></tr>
+          <tr><td>深層上升趨勢限制</td><td>—</td><td>—</td><td><b>有</b></td></tr></table>
+        <p class="sm" style="margin-top:10px">三組都有等待與回讀，差異只在深層規則，效果才能歸因。</p></div>
+      <div class="box"><span class="cap">狀態機與報告指標</span>
+        <div class="fx">OBSERVE → READY → DOSING → WAITING → READY
+          ↘ POLICY_HOLD     ↘ FAULT_LOCKED</div>
+        <p class="sm">優先序固定：故障／人工停止 → 劑量或時間上限 → 策略限制 → 恢復 → 新供水。恢復後不補發累積的「欠水命令」。</p>
+        <p class="sm"><b>報告</b>：實際灌溉 I、外部供水 P、逕流 R、底排 D、淺層低於需求的時間。被迫中止的試驗保留並標記，不當作節水較佳。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>C0_C1_C2 控制規格 S-control-0.2</span></div>
+</section>
+
+<!-- =================== ANALYSIS =================== -->
+<section class="slide" data-title="資料分析與評估指標">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 分析與指標</span><span>PART IV 實驗設計與分析</span></div>
+  <div class="body" style="--k:1.112">
+    <h2 class="t rv">每個主張都對應一個可量的指標</h2>
+    <p class="lede rv">沒有對應指標的功能，不寫進成果。指標與門檻在看正式結果前寫定。</p>
+    <div class="g3 rv" style="grid-template-columns:1.1fr 1.1fr 1fr">
+      <div class="box"><span class="cap">資料處理流程</span><ol class="sm">
+        <li>原始紀錄：N、t、f、序號、時間戳；匯入時檢查缺口與重啟</li>
+        <li>品質標記：漂移、跳點、接觸失效；失敗列保留並註明原因</li>
+        <li>穩定段摘要：每次裝填一個觀測值，段內變動作雜訊指標</li>
+        <li>校正：比較單一單調校正 vs 分材料校正</li>
+        <li>萃取事件特徵 t<sub>arr</sub>、Δt、v、Δθ<sub>max</sub>、τ</li>
+        <li>交叉驗證以整次裝填／電路分組，不拆散時間序列</li></ol></div>
+      <div class="box"><span class="cap">評估指標</span><table class="sm">
+        <tr><td><b>含水率</b></td><td>偏差、MAE、RMSE；適用材料與溫度範圍</td></tr>
+        <tr><td><b>層界</b></td><td>位置誤差、漏檢率、誤報率（含無層界、薄層）</td></tr>
+        <tr><td><b>材料</b></td><td>混淆矩陣、未知拒判率、機率校準（Brier）</td></tr>
+        <tr><td><b>坡地</b></td><td>依坡角與場址分組的退化程度</td></tr>
+        <tr><td><b>成本</b></td><td>同任務到貨、安裝、校正、維修、壽命</td></tr></table></div>
+      <div class="box hl"><span class="cap r">嚴謹性原則</span>
+        <h4>獨立單位</h4><p class="sm">三塊電路只能做探索性結論，不宣稱量產穩定。</p>
+        <h4>事前鎖定</h4><p class="sm">預試資料不再當確認性證據。</p>
+        <h4>消融比較</h4><p class="sm">M0 → M1 → M2 逐步加入，保留測試集確實改善才保留。</p>
+        <h4>可以說「未知」</h4><p class="sm">不能證明時輸出未知，不用圖資強填答案。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>依 scientific-critical-thinking 與 experimental-design 原則</span></div>
+</section>
+
+<!-- =================== PART V DIVIDER =================== -->
+<section class="slide div" data-title="PART V 文獻、效益與市場">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="pn rv">PART V</div>
+  <h2 class="rv">文獻、效益<br>與市場</h2>
+  <p class="ds rv">依主題而非逐篇整理文獻，寫出「已知什麼」與「留下什麼空白」；效益分成「一定會有的學術產出」與「假設成立才有的應用價值」。</p>
+  <div class="band dropin"><div style="flex:1;background:var(--water)"></div><div style="flex:1;background:var(--sand)"></div><div style="flex:1;background:var(--loam)"></div><div style="flex:1;background:var(--clay)"></div></div>
+  <div class="toc">30 文獻脈絡　31 定位矩陣　32 預期效益　33 市場　34 競爭與定位</div>
+</section>
+
+<!-- =================== LITERATURE =================== -->
+<section class="slide" data-title="文獻回顧：四條脈絡">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 文獻回顧</span><span>PART V 文獻、效益與市場</span></div>
+  <div class="body" style="--k:1.276">
+    <h2 class="t rv">四條研究脈絡，與各自留下的空白</h2>
+    <div class="g2 rv" style="gap:22px">
+      <div class="box"><span class="cap">A · 介電量測原理</span><p class="sm">Topp et al. (1980) 建立 TDR 介電常數與含水率的經驗關係；Robinson et al. (2008) 系統回顧 TDR、電容、中子等方法在觀測站尺度的優缺點。</p><p class="sm red"><b>空白</b>：低成本、低頻電路在套管內的感測範圍缺乏系統描述。</p></div>
+      <div class="box"><span class="cap">B · 電容感測器校正與干擾</span><p class="sm">Paltineanu &amp; Starr (1997) 校正多感測器電容探頭，並指出主要感測深度區間約 10 cm；Evett et al. (2006) 比較剖面感測器軸向響應、溫度效應與精度；Kizito et al. (2008) 證明頻率決定干擾敏感度；Placidi et al. (2020) 描述低成本模組的可靠性。</p><p class="sm red"><b>空白</b>：低成本多區單桿的串擾與事件特徵穩定性。</p></div>
+      <div class="box"><span class="cap">C · 層狀土壤的水分物理</span><p class="sm">Green &amp; Ampt (1911) 濕潤鋒模型、van Genuchten (1980) 水分特性曲線、Carsel &amp; Parrish (1988) 質地類別參數、HYDRUS（Šimůnek et al. 2016）數值模擬，構成「層序如何改變水分動態」的理論基礎。</p><p class="sm red"><b>空白</b>：反過來從感測器時間序列推回層序的實驗驗證較少。</p></div>
+      <div class="box"><span class="cap">D · 深度反應時間與坡地流動</span><p class="sm">Lin &amp; Zhou (2008) 以「下層比上層先反應」作為優先流指標；Graham &amp; Lin (2011) 分析 175 場事件；Shale Hills 研究以深度反應時間對照水量平衡辨識側向流。</p><p class="sm red"><b>空白</b>：時間差用來看「流動路徑」，尚未見用於「材料層界」並以已知真值盲測。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>依 literature-review：主題式綜整而非逐篇摘要</span></div>
+</section>
+
+<!-- =================== POSITION MATRIX =================== -->
+<section class="slide" data-title="研究定位矩陣">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 研究定位矩陣</span><span>PART V 文獻、效益與市場</span></div>
+  <div class="body" style="--k:1.429">
+    <h2 class="t rv">把各類研究放在同一張表上比</h2>
+    <p class="lede rv">本研究欄是「計畫要做」，不是已完成。這張表的用處是讓老師一眼看出：我們打算同時補齊的，是哪幾格空白。</p>
+    <table class="rv" style="text-align:center">
+      <tr><th style="text-align:left;width:26%">研究類型</th><th style="text-align:center">多深度</th><th style="text-align:center">低成本</th><th style="text-align:center">事件特徵</th><th style="text-align:center">層界辨識</th><th style="text-align:center">已知真值盲測</th><th style="text-align:center">坡地</th></tr>
+      <tr><td style="text-align:left">商用多深度探頭</td><td>●</td><td>○</td><td>○</td><td>○</td><td>—</td><td>○</td></tr>
+      <tr><td style="text-align:left">優先流／側向流監測</td><td>●</td><td>○</td><td>●</td><td>○</td><td>○</td><td>●</td></tr>
+      <tr><td style="text-align:left">HYDRUS 反推水力參數</td><td>●</td><td>—</td><td>◐</td><td>◐</td><td>○</td><td>○</td></tr>
+      <tr><td style="text-align:left">機器學習推估質地（2025）</td><td>◐</td><td>◐</td><td>●</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><td style="text-align:left">低成本電容模組特性</td><td>○</td><td>●</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr class="mine"><td style="text-align:left"><b>本研究（規劃）</b></td><td class="red">●</td><td class="red">●</td><td class="red">●</td><td class="red">●</td><td class="red">●</td><td class="red">●</td></tr>
+    </table>
+    <p class="xs rv" style="margin-top:10px">● 主要內容　◐ 部分涉及　○ 未涉及　— 不適用。依初步檢索整理，並非系統性回顧結論。</p>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>檢索日期 2026-12-05；需正式專利檢索補足</span></div>
+</section>
+
+<!-- =================== BENEFITS =================== -->
+<section class="slide" data-title="預期效益">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 預期效益</span><span>PART V 文獻、效益與市場</span></div>
+  <div class="body" style="--k:1.320">
+    <h2 class="t rv">能帶來什麼效益？</h2>
+    <p class="lede rv">學術產出無論結果正負都成立；應用價值要等假設被證明才成立，報告中不先當成既定成果。</p>
+    <div class="g3 rv" style="grid-template-columns:1fr 1fr 1.05fr">
+      <div class="box"><span class="cap">學術貢獻 · 一定會有</span><ul class="sm">
+        <li><b>可否證的答案</b>：事件特徵能不能提高層界辨識；「不能」也是有價值的負面結果</li>
+        <li><b>帶真值的資料集</b>：已知層序、稱重回算 θ、原始計數完整保存</li>
+        <li><b>套管電容感測範圍實測</b></li>
+        <li><b>可辨識性框架</b>：幾個測區、多大範圍下哪些層看不見</li></ul></div>
+      <div class="box"><span class="cap b">應用價值 · 待驗證</span><ul class="sm">
+        <li><b>灌溉節水</b>：水已越過根區時停止供水，減少深層滲漏與肥料流失</li>
+        <li><b>坡地監測</b>：偵測阻水層上方的棲止水累積</li>
+        <li><b>降低調查成本</b>：以連續監測補充一次性開挖或鑽探，但不取代</li>
+        <li><b>教學平台</b>：可展示、可重複的土壤水分實驗</li></ul></div>
+      <div class="box hl"><span class="cap r">宣稱 vs 證據</span><table class="sm">
+        <tr><th>宣稱</th><th>需要的證據</th><th>現況</th></tr>
+        <tr><td>訊號可重複</td><td>P1 通過門檻</td><td class="red">0/48</td></tr>
+        <tr><td>事件特徵有用</td><td>P3 M1 &gt; M0</td><td class="red">未開始</td></tr>
+        <tr><td>適用坡地</td><td>P5 退化程度</td><td class="red">未開始</td></tr>
+        <tr><td>成本較低</td><td>同任務總成本</td><td class="red">僅估算</td></tr></table></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>應用價值均為假設，以 C0／C1／C2 與 P3–P5 驗證</span></div>
+</section>
+
+<!-- =================== MARKET =================== -->
+<section class="slide" data-title="市場規模與應用場景">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 市場</span><span>PART V 文獻、效益與市場</span></div>
+  <div class="body" style="--k:1.237">
+    <h2 class="t rv">市場使用：量級參考與目標場景</h2>
+    <p class="lede rv">各家報告對 2025 年全球土壤水分感測器市場的估值約 2.8–4.9 億美元，年複合成長率約 8%–17%。差距來自市場定義不同，只能當量級參考。</p>
+    <div class="g2 rv" style="grid-template-columns:1fr 1.05fr">
+      <div class="box"><span class="cap">2025 年估值（百萬美元）</span><svg id="mktChart" viewBox="0 0 720 330" style="width:100%"></svg>
+        <p class="xs">IMARC、Research and Markets、Knowledge Sourcing、360iResearch、Stratistics MRC、Research Nester 公開摘要。依 market-research-reports 原則只列區間，不挑最大值。</p></div>
+      <div class="box"><span class="cap">目標應用與使用者</span><table class="sm">
+        <tr><th>場景</th><th>需要的資訊</th><th>本研究可提供</th></tr>
+        <tr><td>精準灌溉（設施、果園、旱作）</td><td>根區與根區以下的水分</td><td>分深度水分＋深層上升趨勢</td></tr>
+        <tr><td>坡地農業與邊坡監測</td><td>入滲深度、棲止水</td><td>層界上方水分累積訊號（待驗證）</td></tr>
+        <tr><td>研究與教學</td><td>可追溯原始資料</td><td>原始計數＋紀錄格式</td></tr>
+        <tr><td>景觀、運動場草坪</td><td>低成本多點監測</td><td>單桿多區、低硬體成本</td></tr></table></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>市場報告公開摘要，查詢於 2026-12；非付費全文</span></div>
+</section>
+
+<!-- =================== COMPETITION =================== -->
+<section class="slide" data-title="競爭、定位與商業驗證">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 競爭與定位</span><span>PART V 文獻、效益與市場</span></div>
+  <div class="body" style="--k:1.246">
+    <h2 class="t rv">競爭者、差異化與下一步商業驗證</h2>
+    <div class="rv" style="position:relative;height:440px;border:1.5px solid var(--rule);background:rgba(255,255,255,.3);margin:10px 0 22px">
+      <div class="m xs" style="position:absolute;left:50%;top:6px;transform:translateX(-50%)">輸出資訊豐富（層界＋不確定度）↑</div>
+      <div class="m xs" style="position:absolute;left:50%;bottom:6px;transform:translateX(-50%)">只有水分讀值 ↓</div>
+      <div class="m xs" style="position:absolute;left:12px;top:206px">← 低成本</div><div class="m xs" style="position:absolute;right:12px;top:206px">研究級價格 →</div>
+      <div style="position:absolute;left:50%;top:30px;bottom:30px;border-left:1px dashed var(--ink3)"></div><div style="position:absolute;top:220px;left:110px;right:150px;border-top:1px dashed var(--ink3)"></div>
+      <div class="box" style="position:absolute;right:190px;top:270px;padding:8px 14px"><b>Sentek／Campbell／METER</b><br><span class="xs">精度與文件完整，價格高；輸出各深度水分</span></div>
+      <div class="box" style="position:absolute;left:150px;top:300px;padding:8px 14px"><b>DFRobot 等電容模組</b><br><span class="xs">便宜、單點、無校正保證</span></div>
+      <div class="box hl" style="position:absolute;left:220px;top:60px;padding:8px 14px;border-color:var(--red)"><b class="red">本研究目標位置（假設）</b><br><span class="xs">低成本單桿多區＋層界與不確定度輸出＋原始訊號可追溯</span></div>
+    </div>
+    <div class="g2 rv">
+      <div class="box"><span class="cap">商業驗證下一步</span><p class="sm">訪談 5–10 位潛在使用者（農改場、農友、坡地監測單位），確認是否真的需要「層界資訊」與願付價格；整理同任務總成本比較表。只有 P3 證明事件特徵有用，差異化第二點才成立。</p></div>
+      <div class="note"><b>智財提醒</b>：本研究有專利申請規劃。會議資料請勿公開散布；網站曾於 2026-10-27 短暫公開，送件前需向專利代理人說明這段公開紀錄。</div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>定位圖為示意，非量化市場調查</span></div>
+</section>
+
+<!-- =================== PART VI DIVIDER =================== -->
+<section class="slide div" data-title="PART VI 進度、決策與問答">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="pn rv">PART VI</div>
+  <h2 class="rv">進度、決策<br>與問答</h2>
+  <p class="ds rv">誠實盤點：文件與軟體已就緒，實測是 0。本次會議最重要的產出，是讓實體試驗能夠開始的幾個決定。</p>
+  <div class="band dropin"><div style="flex:7;background:var(--map2)"></div><div style="flex:3;background:var(--red)"></div></div>
+  <div class="toc">36 進度預算　37 風險　38 需要決定的事　39 預期提問　40–41 參考文獻</div>
+</section>
+
+<!-- =================== PROGRESS & BUDGET =================== -->
+<section class="slide" data-title="進度與預算">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 進度與預算</span><span>PART VI 進度、決策與問答</span></div>
+  <div class="body" style="--k:1.186">
+    <h2 class="t rv">目前進度與分段預算</h2>
+    <p class="lede rv">最大的缺口不是想法，而是設備與場地：實測相關項目目前為 0。</p>
+    <div class="g2 rv">
+      <div class="box"><span class="cap">進度盤點（自評）</span>
+        <table class="sm">
+          <tr><td style="width:44%">文獻與前案初步檢索</td><td><div style="height:16px;border:1.2px solid var(--rule)"><div style="width:60%;height:100%;background:var(--ink)"></div></div></td><td class="n" style="width:60px">60%</td></tr>
+          <tr><td>實驗設計與紀錄格式</td><td><div style="height:16px;border:1.2px solid var(--rule)"><div style="width:80%;height:100%;background:var(--ink)"></div></div></td><td class="n">80%</td></tr>
+          <tr><td>韌體與資料匯入工具</td><td><div style="height:16px;border:1.2px solid var(--rule)"><div style="width:70%;height:100%;background:var(--ink)"></div></div></td><td class="n">70%</td></tr>
+          <tr><td>硬體試片製作</td><td><div style="height:16px;border:1.2px solid var(--rule)"><div style="width:5%;height:100%;background:var(--red)"></div></div></td><td class="n red">5%</td></tr>
+          <tr><td>Phase 1 實測（48 次）</td><td><div style="height:16px;border:1.2px solid var(--rule)"></div></td><td class="n red">0%</td></tr></table></div>
+      <div class="box"><span class="cap">分段預算（NT$，估算控制額）</span>
+        <table class="sm"><tr><th>階段</th><th class="n">金額</th><th>內容</th></tr>
+          <tr><td>第一批：讀取流程</td><td class="n">≈ 1,420</td><td>ESP32、資料線、SEN0193、耗材、萬用表、運費</td></tr>
+          <tr><td>第二批：自製試片</td><td class="n">≈ 1,000</td><td>單區電路、短管封裝、容器、入門秤</td></tr>
+          <tr><td>備用金</td><td class="n">480</td><td>必要時動用</td></tr>
+          <tr><td><b>啟動階段上限</b></td><td class="n"><b>2,900</b></td><td>不含借用儀器</td></tr>
+          <tr><td>三支原型完整首輪</td><td class="n">13,800</td><td>P1 通過後才投入；與上列不可相加</td></tr></table>
+        <p class="xs" style="margin-top:6px">尚未下單、未取得完整含運報價。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>低預算起步方案；第一批具體品項 v0.2</span></div>
+</section>
+
+<!-- =================== RISKS =================== -->
+<section class="slide" data-title="風險與對策">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 風險與對策</span><span>PART VI 進度、決策與問答</span></div>
+  <div class="body" style="--k:1.459">
+    <h2 class="t rv">主要風險與對策</h2>
+    <table class="rv">
+      <tr><th style="width:30%">風險</th><th style="width:11%">可能性</th><th style="width:9%">影響</th><th>對策</th></tr>
+      <tr><td>kHz 振盪對導電度、介電損耗過度敏感</td><td class="red"><b>高</b></td><td>高</td><td>P2 單獨改變鹽分量化；不可接受時改用較高頻振盪或其他量測方式</td></tr>
+      <tr><td>套管寄生電容稀釋訊號</td><td>中</td><td>高</td><td>裸片／包管／壁厚對照；縮短導線、近端前端電路</td></tr>
+      <tr><td>沿桿優先流扭曲時間差</td><td>中</td><td>高</td><td>比較安裝方式（預鑽孔＋回填、泥漿灌注）；盲測中檢查</td></tr>
+      <tr><td>三區漏看薄層</td><td class="red"><b>確定</b></td><td>中</td><td>明確報告盲區；比較增加測區與掃描方案</td></tr>
+      <tr><td>借不到烘箱、天平、示波器</td><td>中</td><td>高</td><td>先做相對反應與重複性，不報絕對精度；請老師協助借用</td></tr>
+      <tr><td>重填土柱無法代表原狀土</td><td class="red"><b>確定</b></td><td>中</td><td>P4 以原狀土或現地資料外部驗證；結論依階段分開寫</td></tr>
+      <tr><td>專利新穎性受先前公開影響</td><td>待評估</td><td>高</td><td>向代理人說明 2026-10-27 公開紀錄；資料不公開散布</td></tr>
+    </table>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>可能性與影響為報告人評估</span></div>
+</section>
+
+<!-- =================== DECISIONS =================== -->
+<section class="slide" data-title="需要老師決定的事＋四週計畫">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 會議決策事項</span><span>PART VI 進度、決策與問答</span></div>
+  <div class="body" style="--k:1.426">
+    <h2 class="t rv">本次會議需要老師協助決定的六件事</h2>
+    <div class="g2 rv" style="grid-template-columns:1.1fr 1fr">
+      <div class="box hl"><span class="cap r">決策事項</span><ol>
+        <li><b>儀器借用</b>：系上是否有示波器、烘箱（105 °C 烘乾法）、0.1 g 天平？時段與操作規範？</li>
+        <li><b>土樣來源</b>：P1 的 A／B 是否同意用洗淨石英砂與過篩壤土？壤土能否從實驗田取得並做粒徑分析？</li>
+        <li><b>通過門檻</b>：最低有用水分差、允許 RMSE 依用途或依參考儀器誤差設定？</li>
+        <li><b>坡角範圍</b>：P5 的候選坡角與土槽加工方式</li>
+        <li><b>研究範圍</b>：碩士論文做到 P3，P4–P5 列為延伸？</li>
+        <li><b>智財流程</b>：專利申請與論文、公開發表的先後</li></ol></div>
+      <div class="box"><span class="cap">會後四週</span><table class="sm">
+        <tr><th>週</th><th>工作</th><th>完成標準</th></tr>
+        <tr><td class="m">W1</td><td>確認借用儀器；採購第一批</td><td>ESP32＋SEN0193 穩定存檔 1 小時</td></tr>
+        <tr><td class="m">W2</td><td>固定電容台架</td><td>已知 C0G 電容頻率 vs 理論值；示波器波形</td></tr>
+        <tr><td class="m">W3</td><td>單區套管試片；預試</td><td>空氣／參考介質／乾濕土讀值；決定平衡時間與門檻</td></tr>
+        <tr><td class="m">W4</td><td>P1 第一批裝填</td><td>至少 16 次完成並匯入</td></tr></table></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>會議記錄請填回 P1 門檻空格</span></div>
+</section>
+
+<!-- =================== Q&A =================== -->
+<section class="slide" data-title="預期提問與回答">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 預期提問</span><span>PART VI 進度、決策與問答</span></div>
+  <div class="body" style="--k:1.352">
+    <h2 class="t rv">老師可能會問的八個問題</h2>
+    <div class="g2 rv" style="gap:14px 28px">
+      <div><h4>Q1｜市面已有多深度探頭，貢獻是什麼？</h4><p class="sm mut">硬體不是貢獻。要回答「事件特徵能否提高層界辨識」，以盲測土柱與 M0／M1／M2 消融比較證明或否證。</p></div>
+      <div><h4>Q2｜水分不同不代表材料不同？</h4><p class="sm mut">所以設計「假層界」反例。判成兩種材料就是誤報；判層與材料分類分開評分。</p></div>
+      <div><h4>Q3｜555 只有 kHz，量得準嗎？</h4><p class="sm mut">預期較受導電度影響，是已知風險。P1–P2 量化；不可接受就改高頻方案，不用演算法掩蓋。</p></div>
+      <div><h4>Q4｜薄層夾在測區之間怎麼辦？</h4><p class="sm mut">已用反例證明有盲區；明確報告漏檢率，並比較增加測區或掃描的成本效益。</p></div>
+      <div><h4>Q5｜重填土柱和真實土壤差很多？</h4><p class="sm mut">是。土柱是為了可控真值；P4 才用未參與校正的場址外部驗證，結論依階段分開寫。</p></div>
+      <div><h4>Q6｜48 次夠嗎？有檢定力分析嗎？</h4><p class="sm mut">48 次是探索性規模。預試取得雜訊後，再估算確認性試驗需要的次數。</p></div>
+      <div><h4>Q7｜坡地時間差是層界還是側向流？</h4><p class="sm mut">P5 核心問題：上下游剖面、分開法線深度與沿探頭距離，同土柱比較不同坡角。</p></div>
+      <div><h4>Q8｜什麼結果算失敗？</h4><p class="sm mut">P1 訊號不大於重裝與漂移差異 → 改封裝或電路。P3 M1 不優於 M0 → 事件特徵不列為主張。</p></div>
+    </div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>講者備註</span></div>
+</section>
+
+<!-- =================== REFS (must-read) =================== -->
+<section class="slide" data-title="必讀文獻">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 必讀文獻</span><span>PART VI 進度、決策與問答</span></div>
+  <div class="body" style="--k:0.890">
+    <h2 class="t rv">必讀文獻（依閱讀順序）</h2>
+    <div id="refMust" class="rv"></div>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>書目已以出版社或資料庫頁面核對；部分僅讀摘要，引用前請以全文確認</span></div>
+</section>
+
+<!-- =================== REFS (extended) =================== -->
+<section class="slide" data-title="延伸文獻與資料來源">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div class="hd"><span class="sec">SHEET 00 · 延伸文獻與資料來源</span><span>PART VI 進度、決策與問答</span></div>
+  <div class="body" style="--k:1.497">
+    <h2 class="t rv">延伸文獻與資料來源</h2>
+    <div id="refExt" class="rv"></div>
+    <p class="xs rv" style="margin-top:14px">報告結構參考開源 Scientific Agent Skills（K-Dense, MIT）：scientific-slides、literature-review、experimental-design、scientific-critical-thinking、market-research-reports。</p>
+  </div>
+  <div class="ft"><span>SHEET 00</span><span>完</span></div>
+</section>
+
+<!-- =================== CLOSING =================== -->
+<section class="slide" data-title="結語">
+  <div class="ticks t"></div><div class="ticks b"></div>
+  <div style="position:absolute;left:56px;right:56px;bottom:56px;height:300px;display:flex;flex-direction:column">
+    <div style="flex:1;background:var(--loam);border-top:2px solid var(--rule)"></div><div style="flex:1;background:var(--clay);border-top:2px solid var(--rule)"></div><div style="flex:1;background:var(--sand);border-top:2px solid var(--rule)"></div>
+  </div>
+  <div class="rv m" style="position:absolute;left:120px;top:170px;font-size:20px;letter-spacing:.16em;color:var(--red)">END OF SHEETS</div>
+  <h2 class="rv" style="position:absolute;left:116px;top:220px;font:900 84px/1.3 var(--serif)">先證明訊號，<br>再談分層。</h2>
+  <p class="rv" style="position:absolute;left:120px;top:470px;width:1300px;font-size:26px;line-height:1.6;color:var(--ink2)">下一步：借到儀器 → 固定電容台架 → 單區套管試片 → 48 次裝填。謝謝老師，請指導。</p>
+</section>
+
+</main>
+</div>
+
+<!-- =================== CHROME OUTSIDE THE STAGE =================== -->
+<div id="prog" class="chrome-out"></div>
+<div id="counter" class="chrome-out" title="開啟索引 (G)">01</div>
+<div id="idx" class="chrome-out"><h5>SHEET INDEX · 點選跳頁（Esc 關閉）</h5><ol id="idxList"></ol></div>
+<div class="edit-hotzone chrome-out"></div>
+<button class="edit-toggle chrome-out" id="editToggle" title="編輯模式 (E)">✎ 編輯</button>
+
+<script>
+/* ===========================================
+   AUTO SHEET NUMBERING — header/footer "SHEET NN" always match slide order
+   =========================================== */
+document.querySelectorAll('.slide').forEach((s,k)=>{const nn=String(k+1).padStart(2,'0');s.querySelectorAll('.hd .sec,.ft span:first-child').forEach(e=>{e.textContent=e.textContent.replace(/SHEET \d+/,'SHEET '+nn)})});
+
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Keyboard / wheel / touch navigation, stage scaling, index overlay.
+   =========================================== */
+class SlidePresentation{
+  constructor(){
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.stage=document.getElementById('deckStage');
+    this.i=0;this.lock=false;
+    this.scale();addEventListener('resize',()=>this.scale());
+    this.keys();this.wheel();this.touch();this.index();
+    const h=parseInt(location.hash.replace('#',''),10);
+    this.show(isNaN(h)?0:h-1);
+  }
+  scale(){const f=Math.min(innerWidth/1920,innerHeight/1080);this.stage.style.transform=`translate(${(innerWidth-1920*f)/2}px,${(innerHeight-1080*f)/2}px) scale(${f})`}
+  formFocus(t){return t&&(/INPUT|SELECT|TEXTAREA/.test(t.tagName)||t.isContentEditable)}
+  idxOpen(){return document.getElementById('idx').classList.contains('open')}
+  keys(){addEventListener('keydown',e=>{
+    if(this.idxOpen()){if(e.key==='Escape'||e.key==='g'||e.key==='G')this.toggleIdx();return}
+    if(this.formFocus(e.target))return;
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();this.show(this.i+1)}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();this.show(this.i-1)}
+    else if(e.key==='Home')this.show(0);else if(e.key==='End')this.show(this.slides.length-1);
+    else if(e.key==='g'||e.key==='G')this.toggleIdx();})}
+  wheel(){addEventListener('wheel',e=>{if(this.idxOpen()||document.body.classList.contains('editing'))return;if(this.lock||Math.abs(e.deltaY)<30)return;this.lock=true;this.show(this.i+(e.deltaY>0?1:-1));setTimeout(()=>this.lock=false,650)},{passive:true})}
+  touch(){let x=0;addEventListener('touchstart',e=>{x=e.touches[0].clientX},{passive:true});addEventListener('touchend',e=>{if(e.target.closest('input,select'))return;const d=e.changedTouches[0].clientX-x;if(Math.abs(d)>60)this.show(this.i+(d<0?1:-1))},{passive:true})}
+  index(){const l=document.getElementById('idxList');this.slides.forEach((s,k)=>{const li=document.createElement('li');const a=document.createElement('a');a.href='#';a.textContent=s.dataset.title||('Sheet '+(k+1));a.onclick=ev=>{ev.preventDefault();this.toggleIdx();this.show(k)};li.appendChild(a);l.appendChild(li)});document.getElementById('counter').onclick=()=>this.toggleIdx()}
+  toggleIdx(){document.getElementById('idx').classList.toggle('open')}
+  show(n){this.i=Math.max(0,Math.min(n,this.slides.length-1));this.slides.forEach((s,k)=>{s.classList.toggle('active',k===this.i);s.classList.toggle('visible',k===this.i)});
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    const N=this.slides.length;document.getElementById('counter').textContent=String(this.i+1).padStart(2,'0')+' / '+N;document.getElementById('prog').style.width=((this.i+1)/N*100)+'%';history.replaceState(null,'','#'+(this.i+1))}
+}
+const deck=new SlidePresentation();
+
+/* ===========================================
+   SVG HELPERS (light map-paper palette)
+   =========================================== */
+const NS='http://www.w3.org/2000/svg';
+function el(tag,a,p,t){const n=document.createElementNS(NS,tag);for(const k in a)n.setAttribute(k,a[k]);if(t!=null)n.textContent=t;if(p)p.appendChild(n);return n}
+const P={grid:'#cdc4ad',mut:'#4a463e',ink:'#1D1B17',red:'#B3261E',water:'#2F6E8E'};
+function axes(s,x0,y0,w,h,xt,yt,xl,yl,fs=19){
+  yt.forEach(([v,y])=>{el('line',{x1:x0,x2:x0+w,y1:y,y2:y,stroke:P.grid},s);el('text',{x:x0-8,y:y+5,'text-anchor':'end','font-size':fs,fill:P.mut,'font-family':'IBM Plex Mono'},s,v)});
+  xt.forEach(([v,x])=>{el('line',{x1:x,x2:x,y1:y0+h,y2:y0+h+6,stroke:P.ink},s);el('text',{x,y:y0+h+24,'text-anchor':'middle','font-size':fs,fill:P.mut,'font-family':'IBM Plex Mono'},s,v)});
+  el('line',{x1:x0,x2:x0+w,y1:y0+h,y2:y0+h,stroke:P.ink,'stroke-width':1.5},s);el('line',{x1:x0,x2:x0,y1:y0,y2:y0+h,stroke:P.ink,'stroke-width':1.5},s);
+  if(xl)el('text',{x:x0+w/2,y:y0+h+48,'text-anchor':'middle','font-size':fs+1,fill:P.mut},s,xl);
+  if(yl)el('text',{x:16,y:y0+h/2,'text-anchor':'middle','font-size':fs+1,fill:P.mut,transform:`rotate(-90 16 ${y0+h/2})`},s,yl);
+}
+
+/* === VWC CALCULATOR === */
+const mwI=document.getElementById('mw'),mdI=document.getElementById('md'),vvI=document.getElementById('vv');
+function vwc(){const mw=+mwI.value,md=+mdI.value,v=+vvI.value,ok=md>0&&v>0&&mw>=md;
+  document.getElementById('o_w').textContent=ok?((mw-md)/md).toFixed(3):'—';document.getElementById('o_rb').textContent=ok?(md/v).toFixed(2):'—';document.getElementById('o_th').textContent=ok?((mw-md)/v).toFixed(3):'—'}
+[mwI,mdI,vvI].forEach(i=>i.addEventListener('input',vwc));vwc();
+
+/* === TOPP CHART === */
+(function(){const s=document.getElementById('toppChart');const x0=70,y0=14,w=540,h=320;const X=e=>x0+(e-1)/39*w,Y=t=>y0+h-t/0.6*h;
+  axes(s,x0,y0,w,h,[1,10,20,30,40].map(v=>[v,X(v)]),[0,.1,.2,.3,.4,.5,.6].map(v=>[v.toFixed(1),Y(v)]),'視介電常數 εa','θ (m³/m³)');
+  const tp=e=>-0.053+0.0292*e-5.5e-4*e*e+4.3e-6*e*e*e;let d='';for(let e=1;e<=40;e+=.5)d+=(d?'L':'M')+X(e).toFixed(1)+' '+Y(Math.max(0,tp(e))).toFixed(1);
+  el('path',{d,fill:'none',stroke:P.red,'stroke-width':3},s);
+  [[4,'乾土 εa≈4'],[25,'濕土 εa≈25']].forEach(([e,l])=>{el('circle',{cx:X(e),cy:Y(tp(e)),r:6,fill:P.water,stroke:P.ink},s);el('text',{x:X(e)+10,y:Y(tp(e))-10,'font-size':20,fill:P.ink},s,l+' → θ≈'+tp(e).toFixed(2))})})();
+
+/* === OSCILLATOR === */
+function osc(){const RA=+document.getElementById('ra').value*1e3,RB=+document.getElementById('rb').value*1e3,C=+document.getElementById('cc').value;document.getElementById('cco').textContent=C;if(!(RA>0&&RB>0))return;
+  const f=c=>1/(Math.LN2*(RA+2*RB)*c*1e-12),fmt=x=>x>=1000?(x/1000).toFixed(2)+' kHz':x.toFixed(0)+' Hz';
+  document.getElementById('f_out').textContent=fmt(f(C));document.getElementById('f_sens').textContent=((f(C+10)-f(C))/f(C)*100).toFixed(1)+'%';document.getElementById('f_par').textContent=(C/(C+50)*100).toFixed(0)+'%'}
+['ra','rb','cc'].forEach(id=>document.getElementById(id).addEventListener('input',osc));osc();
+
+/* === SENSOR FILTER === */
+document.querySelectorAll('#sensorTabs .tb').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#sensorTabs .tb').forEach(x=>x.classList.remove('on'));b.classList.add('on');const f=b.dataset.f;document.querySelectorAll('#sensorTable tbody tr').forEach(r=>r.style.display=(f==='all'||r.dataset.k===f)?'':'none')}));
+
+/* === IDENTIFIABILITY === */
+const prof=(z,thin)=>thin&&z>=90&&z<=110?0.40:0.20;
+function readAt(c,win,thin){const a=Math.max(0,c-win/2),b=Math.min(350,c+win/2);let s=0,n=0;for(let z=a;z<=b;z+=0.5){s+=prof(z,thin);n++}return s/n}
+function ident(){const thin=document.getElementById('thin').checked,win=+document.getElementById('win').value,scan=document.getElementById('scan').checked;document.getElementById('wino').textContent=win+' mm';
+  const s=document.getElementById('idChart');s.innerHTML='';const x0=80,y0=10,w=560,h=360,Y=z=>y0+z/350*h,X=t=>x0+(t-0.15)/0.3*w;
+  axes(s,x0,y0,w,h,[.15,.20,.25,.30,.35,.40,.45].map(v=>[v.toFixed(2),X(v)]),[0,50,100,150,200,250,300,350].map(v=>[v,Y(v)]),'含水率 θ','深度 (mm)');
+  if(thin)el('rect',{x:X(0.15),y:Y(90),width:X(0.40)-X(0.15),height:Y(110)-Y(90),fill:'url(#pWet)'},s);
+  let d='';for(let z=0;z<=350;z++)d+=(d?'L':'M')+X(prof(z,thin))+' '+Y(z);el('path',{d,fill:'none',stroke:P.water,'stroke-width':3},s);
+  const cs=scan?Array.from({length:35},(_,i)=>5+i*10):[50,150,250],base=cs.map(c=>readAt(c,win,false)),rd=cs.map(c=>readAt(c,win,thin));
+  cs.forEach((c,i)=>{el('rect',{x:x0+w+14,y:Y(Math.max(0,c-win/2)),width:14,height:Y(Math.min(350,c+win/2))-Y(Math.max(0,c-win/2)),fill:P.red,opacity:scan?.08:.25},s);el('circle',{cx:X(rd[i]),cy:Y(c),r:scan?4:8,fill:P.red,stroke:P.ink},s)});
+  const diff=rd.some((v,i)=>Math.abs(v-base[i])>0.002),vals=scan?'每 10 mm 掃描 35 點。':'讀值 ['+rd.map(v=>v.toFixed(3)).join(', ')+']　';
+  document.getElementById('idMsg').innerHTML=!thin?vals+'無薄層時的基準讀值。':(diff?vals+'<b style="color:#3F7A3A">與無薄層時不同：此假設下可察覺薄層。</b>':vals+'<b class="red">與無薄層時完全相同：只靠這組觀測無法判斷薄層是否存在。</b>')}
+['thin','win','scan'].forEach(id=>document.getElementById(id).addEventListener('input',ident));ident();
+
+/* === LAYERED GREEN–AMPT SIMULATION ===
+   Teaching model: sequential layer filling, series resistance, ponding → runoff. */
+const MAT={L:{n:'壤土',ts:.43,Ks:2.889e-6,psi:.15,fill:'url(#pLoam)'},C:{n:'黏壤土',ts:.41,Ks:7.222e-7,psi:.25,fill:'url(#pClay)'},S:{n:'砂土',ts:.43,Ks:8.25e-5,psi:.05,fill:'url(#pSand)'}};
+const TI=0.25,LH=0.10,ZS=[0.05,0.15,0.25],COLS=['#B7791F','#2F6E8E','#3F7A3A'];let SIM=null;
+function simulate(order,rainMmH,beta,hw){const Ls=order.map(k=>MAT[k]),rain=rainMmH/1000/3600,cb=Math.cos(beta*Math.PI/180);let F=0,runoff=0;const out=[];
+  const lens=F=>{let rem=F;return Ls.map(m=>{const d=m.ts-TI,l=Math.min(rem/d,LH);rem-=l*d;return Math.max(0,l)})};
+  const th=(z,ls)=>{const zf=ls.reduce((a,b)=>a+b,0),j=Math.min(2,Math.floor(z/LH));return z<zf?Ls[j].ts:TI};
+  const rdg=(zc,ls)=>{const a=Math.max(0,zc-hw),b=Math.min(0.3,zc+hw);let s=0;for(let i=0;i<=40;i++)s+=th(a+(b-a)*i/40,ls);return s/41};
+  for(let t=0;t<=5400;t++){const ls=lens(F),zf=ls.reduce((a,b)=>a+b,0);if(t%30===0)out.push({t:t/60,r:ZS.map(z=>rdg(z,ls)),zf,runoff});
+    const rate=t<3600?rain:0;if(!rate)continue;let fc;
+    if(zf<1e-6)fc=Infinity;else{let Rh=0;ls.forEach((l,i)=>Rh+=l/Ls[i].Ks);const j=ls.findIndex(l=>l<LH-1e-9);fc=((j<0?0:Ls[j].psi)+zf*cb)/Rh}
+    const inf=Math.min(rate,fc);if(zf<0.3-1e-9)F+=inf;runoff+=rate-inf}
+  const arr=ZS.map((z,i)=>{const j=Math.min(2,Math.floor(z/LH)),thr=TI+0.5*(Ls[j].ts-TI),p=out.find(o=>o.r[i]>=thr);return p?p.t:null});return{out,arr,Ls}}
+function drawSim(){const order=document.getElementById('order').value.split(','),rain=+document.getElementById('rain').value,beta=+document.getElementById('beta').value,hw=+document.getElementById('hw').value;
+  document.getElementById('raino').textContent=rain+' mm/h';document.getElementById('betao').textContent=beta+'°';document.getElementById('hwo').textContent=hw+' cm';
+  SIM=simulate(order,rain,beta,hw/100);const s=document.getElementById('simChart');s.innerHTML='';const x0=80,y0=10,w=990,h=300,X=t=>x0+t/90*w,Y=v=>y0+h-(v-0.22)/(0.45-0.22)*h;
+  el('rect',{x:X(0),y:y0,width:X(60)-X(0),height:h,fill:'#cdc4ad',opacity:.35},s);
+  axes(s,x0,y0,w,h,[0,15,30,45,60,75,90].map(v=>[v,X(v)]),[.25,.30,.35,.40,.45].map(v=>[v.toFixed(2),Y(v)]),'時間 (min)','讀值 θ');
+  [0,1,2].forEach(i=>{let d='';SIM.out.forEach(o=>d+=(d?'L':'M')+X(o.t).toFixed(1)+' '+Y(o.r[i]).toFixed(1));el('path',{d,fill:'none',stroke:COLS[i],'stroke-width':3.5},s);if(SIM.arr[i]!=null)el('line',{x1:X(SIM.arr[i]),x2:X(SIM.arr[i]),y1:y0,y2:y0+h,stroke:COLS[i],'stroke-dasharray':'5 5','stroke-width':1.5},s)});
+  const fmt=v=>v==null?'未到達':v.toFixed(1)+' min',dt=(SIM.arr[0]!=null&&SIM.arr[1]!=null)?(SIM.arr[1]-SIM.arr[0]).toFixed(1)+' min':'—';
+  document.getElementById('simStats').innerHTML=[['5 cm 到達',fmt(SIM.arr[0])],['15 cm 到達',fmt(SIM.arr[1])],['25 cm 到達',fmt(SIM.arr[2])],['5→15 cm 時間差 Δt',dt]].map(([a,b])=>`<div><div class="stat" style="font-size:30px">${b}</div><div class="slbl">${a}</div></div>`).join('');drawCol()}
+function drawCol(){if(!SIM)return;const t=+document.getElementById('tt').value;document.getElementById('tto').textContent=t+' min';const o=SIM.out[Math.min(SIM.out.length-1,Math.round(t*2))];
+  const s=document.getElementById('colSvg');s.innerHTML='';const x0=44,y0=26,W=150,H=340,Y=z=>y0+z/0.3*H,zf=Math.min(o.zf,0.3);
+  SIM.Ls.forEach((m,i)=>{el('rect',{x:x0,y:Y(i*LH),width:W,height:H/3,fill:m.fill,stroke:P.ink,'stroke-width':1.5},s);el('text',{x:x0+W+8,y:Y(i*LH)+H/6+30,'font-size':17,fill:P.mut},s,m.n)});
+  el('rect',{x:x0,y:Y(0),width:W,height:Y(zf)-Y(0),fill:'url(#pWet)'},s);el('line',{x1:x0-6,x2:x0+W+6,y1:Y(zf),y2:Y(zf),stroke:P.water,'stroke-width':3},s);
+  let fy=Y(zf)+5;ZS.forEach(z=>{const ry=Y(z)-6;if(Math.abs(fy-ry)<20)fy=ry+(fy>=ry?20:-20)});ZS.forEach(z=>{const ry=Y(z)-6;if(Math.abs(fy-ry)<20)fy=ry+20});
+  el('text',{x:x0+W+8,y:fy,'font-size':17,fill:P.water,'font-weight':600},s,'鋒 '+(o.zf*100).toFixed(1)+' cm');
+  el('rect',{x:x0+66,y:y0-16,width:18,height:H+16,rx:9,fill:'#fbfaf6',stroke:P.ink},s);
+  ZS.forEach((z,i)=>{el('rect',{x:x0+62,y:Y(z)-9,width:26,height:18,fill:COLS[i],stroke:P.ink},s);el('text',{x:x0+W+8,y:Y(z)-6,'font-size':17,'font-family':'IBM Plex Mono',fill:COLS[i],'font-weight':600},s,o.r[i].toFixed(3))});
+  [0,10,20,30].forEach(z=>el('text',{x:x0-8,y:Y(z/100)+5,'text-anchor':'end','font-size':13,'font-family':'IBM Plex Mono',fill:P.mut},s,z))}
+['order','rain','beta','hw'].forEach(id=>document.getElementById(id).addEventListener('input',drawSim));document.getElementById('tt').addEventListener('input',drawCol);drawSim();
+
+/* === PHASE-1 MATRIX === */
+function buildMatrix(sh){const m=document.getElementById('matrix');m.innerHTML='';const runs=[];
+  ['D1','D2','D3'].forEach(d=>['A','B'].forEach(mat=>[1,2,3,4].forEach(w=>[1,2].forEach(r=>runs.push({d,mat,w,r})))));
+  if(sh)for(let i=runs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[runs[i],runs[j]]=[runs[j],runs[i]]}
+  runs.forEach((x,k)=>{const c=document.createElement('div');const a=0.25+0.18*x.w;c.style.cssText=`background:${x.mat==='A'?`rgba(226,207,152,${a})`:`rgba(185,139,78,${a})`};border:${x.r===2?'2px dashed #B3261E':'1.5px solid #2b2824'};padding:9px 4px;text-align:center;font:500 15px 'IBM Plex Mono';color:#1D1B17;line-height:1.35`;c.title=`電路 ${x.d}｜材料 ${x.mat}｜水分 W${x.w}｜第 ${x.r} 次重裝`;c.innerHTML=`<span style="font-size:12px;color:#4a463e">${String(k+1).padStart(2,'0')}</span><br>${x.d}·${x.mat}·W${x.w}`;m.appendChild(c)})}
+buildMatrix(false);document.getElementById('shuffle').onclick=()=>buildMatrix(true);document.getElementById('unshuffle').onclick=()=>buildMatrix(false);
+
+/* === MARKET CHART === */
+(function(){const data=[['Research and Markets',275.3],['IMARC',304.4],['Knowledge Sourcing',350],['360iResearch',402.2],['Stratistics MRC',433.0],['Research Nester',491.9]];
+  const s=document.getElementById('mktChart'),x0=250,y0=10,w=440,bh=34,g=14,X=v=>x0+v/550*w;
+  data.forEach(([n,v],i)=>{const y=y0+i*(bh+g);el('text',{x:x0-10,y:y+bh/2+6,'text-anchor':'end','font-size':21,fill:P.mut},s,n);el('rect',{x:x0,y,width:X(v)-x0,height:bh,fill:i===0||i===data.length-1?'url(#pLoam)':'#cdc4ad',stroke:P.ink,'stroke-width':1.2},s);el('text',{x:X(v)+8,y:y+bh/2+6,'font-size':21,'font-family':'IBM Plex Mono',fill:P.ink},s,v.toFixed(0))});
+  const yb=y0+data.length*(bh+g);el('line',{x1:x0,x2:x0+w,y1:yb,y2:yb,stroke:P.ink},s);[0,100,200,300,400,500].forEach(v=>el('text',{x:X(v),y:yb+20,'text-anchor':'middle','font-size':14,'font-family':'IBM Plex Mono',fill:P.mut},s,v))})();
+
+/* === REFERENCES === */
+const MUST=[
+ ['Topp, Davis & Annan (1980)','Electromagnetic determination of soil water content: Measurements in coaxial transmission lines. Water Resources Research 16(3):574–582.','介電式量測的起點：Topp 方程。'],
+ ['Robinson et al. (2008)','Soil moisture measurement for ecological and hydrological watershed-scale observatories: A review. Vadose Zone Journal 7(1):358–389.','各種方法的綜合回顧，定位電容法的優缺點。'],
+ ['Paltineanu & Starr (1997)','Real-time soil water dynamics using multisensor capacitance probes: Laboratory calibration. SSSAJ 61:1576–1585.','套管電容探頭主要深度區間約 10 cm（摘要）；深度設計的直接依據。'],
+ ['Evett, Tolk & Howell (2006)','Soil profile water content determination: Sensor accuracy, axial response, calibration, temperature dependence, and precision. Vadose Zone Journal 5(3):894–907.','剖面感測器的軸向響應與溫度效應；設計「量感測範圍」實驗時必讀。'],
+ ['Kizito et al. (2008)','Frequency, electrical conductivity and temperature analysis of a low-cost capacitance soil moisture sensor. Journal of Hydrology 352(3–4):367–378.','頻率決定干擾敏感度；本研究 kHz 電路最大風險的依據。'],
+ ['Placidi et al. (2020)','Characterization of low-cost capacitive soil moisture sensors for IoT networks. Sensors 20(12):3585.','低成本模組的電路分析與多樣本統計；P1 方法參考。'],
+ ['Lin & Zhou (2008)','Evidence of subsurface preferential flow using soil hydrologic monitoring in the Shale Hills catchment. European Journal of Soil Science 59(1):34–49.','以深度反應先後判斷優先流；「事件特徵」最接近的前例。'],
+ ['van Genuchten (1980)','A closed-form equation for predicting the hydraulic conductivity of unsaturated soils. SSSAJ 44(5):892–898.','水分特性曲線與非飽和導水率，層狀土物理基礎。'],
+];
+const EXT=[
+ ['Green & Ampt (1911)','Studies on soil physics: Part I. The flow of air and water through soils. Journal of Agricultural Science 4(1):1–24.','濕潤鋒入滲模型；入滲模擬頁的基礎。'],
+ ['Carsel & Parrish (1988)','Developing joint probability distributions of soil water retention characteristics. Water Resources Research 24(5):755–769.','USDA 質地類別水力參數。'],
+ ['Šimůnek, van Genuchten & Šejna (2016)','Recent developments and applications of the HYDRUS computer software packages. Vadose Zone Journal 15(7).','層狀土數值模擬與參數反推工具。'],
+ ['Graham & Lin (2011)','Controls and frequency of preferential flow occurrence: A 175-event analysis. Vadose Zone Journal 10.','多事件優先流統計；事件定義參考。'],
+ ['Soil Systems (2026) 10(1):8','Non-invasive soil texture prediction using machine learning and multi-source environmental data. doi:10.3390/soilsystems10010008','以 LSTM 編碼水分時間序列推估質地等級；留一土壤交叉驗證準確率 0.54。'],
+ ['資料與原廠文件','經濟部水利署用水統計年報；Campbell Scientific EnviroSCAN 型錄、SoilVUE10 產品頁；METER TEROS 10 手冊；TI TLC555 資料表。','數據與規格來源。'],
+];
+function refs(id,list,sz){document.getElementById(id).innerHTML='<table style="font-size:'+sz+'px">'+list.map(([a,c,w],k)=>`<tr><td class="m" style="width:44px;color:#B3261E">${String(k+1).padStart(2,'0')}</td><td style="width:23%"><b>${a}</b></td><td>${c}</td><td style="width:30%" class="mut">${w}</td></tr>`).join('')+'</table>'}
+refs('refMust',MUST,21);refs('refExt',EXT,23);
+
+
+/* ===========================================
+   AUTO-FIT — per slide, scale body text (--k) so content fills the sheet
+   without overflowing. Runs after web fonts load and on resize.
+   =========================================== */
+/* Each .body carries a pre-computed --k (text scale) that fills the sheet with the deck's web fonts.
+   Guard: if a slide still overflows (e.g. fallback fonts offline, or edited text), shrink it step by step. */
+function guardSlide(s){const body=s&&s.querySelector('.body');if(!body)return;document.body.classList.add('fitting');
+  const els=[...body.querySelectorAll('*')].filter(e=>!(e.closest('svg')&&e.tagName!=='svg'));
+  const bad=()=>{const f=s.getBoundingClientRect().width/1920,bb=body.getBoundingClientRect();
+    for(const e of els){const r=e.getBoundingClientRect();if(r.height&&(r.bottom>bb.bottom+2*f||r.right>bb.right+2*f))return true}return false};
+  let k=parseFloat(body.style.getPropertyValue('--k'))||1;for(let i=0;i<12&&bad();i++){k-=0.04;body.style.setProperty('--k',k.toFixed(3))}
+  document.body.classList.remove('fitting')}
+let guardT=null;const reguard=()=>{clearTimeout(guardT);guardT=setTimeout(()=>guardSlide(deck.slides[deck.i]),300)};
+const _show=deck.show.bind(deck);deck.show=n=>{_show(n);reguard()};
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',reguard);
+reguard();
+/* ===========================================
+   INLINE EDITING — press E (or hover top-left), click text to edit,
+   auto-saves to localStorage; Ctrl+S downloads an edited copy.
+   =========================================== */
+const editor={isActive:false,KEY:'soil-deck-edits-v2',
+  nodes(){return [...document.querySelectorAll('.slide h1,.slide h2,.slide h3,.slide h4,.slide p,.slide li,.slide td')].filter(n=>!n.id&&!n.closest('#refMust,#refExt,#simStats,#matrix,#idMsg,.ctrl')&&!n.querySelector('input,select,svg'))},
+  toggleEditMode(){this.isActive=!this.isActive;document.body.classList.toggle('editing',this.isActive);const b=document.getElementById('editToggle');b.classList.toggle('active',this.isActive);b.textContent=this.isActive?'✓ 完成編輯':'✎ 編輯';this.nodes().forEach(n=>n.contentEditable=this.isActive?'true':'false');if(!this.isActive)this.save()},
+  save(){const d={};this.nodes().forEach((n,i)=>d[i]=n.innerHTML);try{localStorage.setItem(this.KEY,JSON.stringify(d))}catch(e){}},
+  load(){try{const d=JSON.parse(localStorage.getItem(this.KEY)||'null');if(!d)return;this.nodes().forEach((n,i)=>{if(d[i]!=null)n.innerHTML=d[i]})}catch(e){}},
+  download(){this.save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'}));a.download='教授會議報告_已編輯.html';a.click()}};
+editor.load();
+const hz=document.querySelector('.edit-hotzone'),et=document.getElementById('editToggle');let hideT=null;
+et.addEventListener('click',()=>editor.toggleEditMode());hz.addEventListener('click',()=>editor.toggleEditMode());
+hz.addEventListener('mouseenter',()=>{clearTimeout(hideT);et.classList.add('show')});hz.addEventListener('mouseleave',()=>{hideT=setTimeout(()=>{if(!editor.isActive)et.classList.remove('show')},400)});
+et.addEventListener('mouseenter',()=>clearTimeout(hideT));et.addEventListener('mouseleave',()=>{hideT=setTimeout(()=>{if(!editor.isActive)et.classList.remove('show')},400)});
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='e'||e.key==='E')&&!t.isContentEditable&&!/INPUT|SELECT|TEXTAREA/.test(t.tagName)&&!e.ctrlKey&&!e.metaKey&&!deck.idxOpen())editor.toggleEditMode();if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();editor.download()}});
+document.addEventListener('input',e=>{if(editor.isActive&&e.target.isContentEditable)editor.save()});
+</script>
+</body>
+</html>
