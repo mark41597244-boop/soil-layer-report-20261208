@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>以單桿多感測器辨識土壤結構｜互動版</title>
+<!-- Interactive / speaker-led edition. 31 sheets, revised 2026-12-22; the earlier 38-sheet edition is interactive_v1_38頁.html. Text kept to key facts, the rest is animation & interaction. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================== THEME =========================================== */
+:root{
+  --stage-bg:#cfc8b6; --slide-bg:#F2EEE2;
+  --map:#F2EEE2; --map2:#E9E3D2; --ink:#1D1B17; --ink2:#4a463e; --ink3:#7a7466; --rule:#2b2824; --hair:#cdc4ad;
+  --loam:#B98B4E; --clay:#9C4A2F; --sand:#E2CF98; --water:#2F6E8E; --red:#B3261E; --green:#3F7A3A; --ochre:#B7791F;
+  --serif:'Noto Serif TC','Source Han Serif TC','PMingLiU',serif;
+  --mono:'IBM Plex Mono','Consolas',monospace;
+  --cond:'IBM Plex Sans Condensed','Noto Serif TC',sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* =========================================== FIXED 16:9 STAGE (viewport-base.css) =========================================== */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg,#000)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--slide-bg,#fff)}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:var(--slide-bg,#fff)}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important}}
+
+/* =========================================== SHEET FRAME =========================================== */
+.slide{color:var(--ink);font-family:var(--serif);transition:opacity .4s ease}
+.slide::before{content:"";position:absolute;inset:28px;border:2px solid var(--rule);pointer-events:none}
+.hd{position:absolute;left:72px;right:72px;top:46px;display:flex;justify-content:space-between;font:500 19px var(--mono);letter-spacing:.08em;color:var(--ink3)}
+.hd .sec{color:var(--red);font-weight:600}
+.ttl{position:absolute;left:72px;right:72px;top:86px;font:900 58px/1.25 var(--serif)}
+.area{position:absolute;left:72px;right:72px;top:196px;bottom:78px}
+.src{position:absolute;left:72px;right:72px;bottom:38px;font:400 17px var(--mono);color:var(--ink3);text-align:right}
+
+/* =========================================== TYPE & UI =========================================== */
+.key{font:700 34px/1.45 var(--serif);border-left:8px solid var(--red);padding:4px 0 4px 22px}
+.key.sm{font-size:28px}
+.lab{font:500 26px var(--cond);fill:var(--ink2);color:var(--ink2)}
+.m{font-family:var(--mono)} .c{font-family:var(--cond)} .red{color:var(--red)} .blu{color:var(--water)} .mut{color:var(--ink2)}
+.cap{display:inline-block;font:600 18px var(--mono);letter-spacing:.1em;background:var(--ink);color:var(--map);padding:3px 10px;margin:0 0 12px}
+.cap.r{background:var(--red)} .cap.b{background:var(--water)} .cap.o{background:var(--ink3)}
+.box{border:2px solid var(--rule);background:rgba(255,255,255,.4);padding:22px 28px;position:relative}
+.box.hl{border-width:3px;box-shadow:7px 7px 0 var(--hair)}
+.fx{font:400 26px/1.55 var(--mono);background:var(--map2);border-left:5px solid var(--red);padding:10px 18px;white-space:pre;color:var(--ink)}
+.stat{font:600 52px/1.1 var(--mono)} .stat.r{color:var(--red)}
+.slbl{font:400 20px/1.4 var(--cond);color:var(--ink3);margin-top:4px}
+.hint{position:absolute;font:500 19px var(--mono);color:var(--ink3);letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+.hint::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--red);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.2);opacity:1}}
+button.tb{font:600 21px var(--mono);letter-spacing:.04em;background:#fbfaf6;border:2px solid var(--rule);padding:8px 18px;cursor:pointer;color:var(--ink);transition:background .2s,color .2s}
+button.tb:hover{background:var(--map2)} button.tb.on{background:var(--ink);color:var(--map)}
+button.tb.r.on{background:var(--red);border-color:var(--red)}
+.ctrl{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;font:500 24px var(--cond);color:var(--ink2)}
+.ctrl label{display:flex;align-items:center;gap:10px}
+.ctrl output{font:600 24px var(--mono);color:var(--red);min-width:90px}
+input[type=range]{accent-color:var(--red);width:240px;height:28px}
+input[type=checkbox]{accent-color:var(--red);width:22px;height:22px}
+select,input[type=number]{font:500 22px var(--cond);background:#fbfaf6;border:2px solid var(--rule);padding:5px 10px;color:var(--ink)}
+input[type=number]{width:120px;font-family:var(--mono)}
+svg text{font-family:var(--cond)}
+.legend{display:flex;gap:24px;flex-wrap:wrap;font:500 21px var(--cond);color:var(--ink2)}
+.legend i{display:inline-block;width:28px;height:5px;vertical-align:middle;margin-right:7px}
+table{width:100%;border-collapse:collapse;font-size:24px;line-height:1.45}
+th,td{border-bottom:1px solid var(--hair);padding:10px 14px;text-align:left;vertical-align:top}
+th{font:600 19px var(--mono);letter-spacing:.06em;color:var(--ink2);border-top:2px solid var(--rule);border-bottom:2px solid var(--rule)}
+tr:last-child td{border-bottom:2px solid var(--rule)}
+tr.mine td{background:rgba(179,38,30,.08)}
+.sw{display:inline-block;width:30px;height:18px;border:1.2px solid var(--rule);vertical-align:-3px;margin-right:8px}
+
+/* =========================================== REVEALS & BUILD STEPS =========================================== */
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:calc(var(--d,0)*1s)}
+.slide.visible .rv{opacity:1;transform:none}
+.dropin{opacity:0;transform:translateY(-40px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--d,0)*1s)}
+.slide.visible .dropin{opacity:1;transform:none}
+.f{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.f.on{opacity:1;transform:none}
+.draw{stroke-dasharray:1400;stroke-dashoffset:1400;transition:stroke-dashoffset 2.2s ease-in-out}
+.on .draw,.draw.on{stroke-dashoffset:0}
+.flowdash{stroke-dasharray:14 12;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.rain line{stroke:#2F6E8E;stroke-width:4;stroke-linecap:round;animation:rainf 1.1s linear infinite}
+@keyframes rainf{from{transform:translateY(0);opacity:1}to{transform:translateY(150px);opacity:0}}
+.wetg{transform-box:fill-box;transform-origin:top;animation:wetg 6s ease-in infinite}
+@keyframes wetg{0%{transform:scaleY(0);opacity:1}70%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+
+/* =========================================== DIVIDER =========================================== */
+.div .bn{position:absolute;left:40px;top:-60px;font:900 760px/1 var(--serif);color:rgba(29,27,23,.045);pointer-events:none}
+.div .pn{position:absolute;left:96px;top:230px;font:600 32px var(--mono);color:var(--red);letter-spacing:.14em}
+.div h2{position:absolute;left:92px;top:290px;font:900 132px/1.15 var(--serif)}
+.div .chips{position:absolute;left:96px;top:660px;width:1220px}
+.chips a{display:inline-block;font:500 24px var(--mono);border:2px solid var(--rule);padding:8px 16px;margin:0 12px 14px 0;cursor:pointer;background:rgba(255,255,255,.45);transition:background .2s,color .2s}
+.chips a:hover{background:var(--ink);color:var(--map)}
+.dband{position:absolute;right:120px;top:120px;bottom:120px;width:360px;border:2px solid var(--rule);display:flex;flex-direction:column;overflow:hidden}
+.dband div{flex:1;border-bottom:2px solid var(--rule)} .dband div:last-of-type{border-bottom:0}
+.dband .seep{position:absolute;left:0;right:0;top:0;height:0;background:linear-gradient(rgba(47,110,142,.05),rgba(47,110,142,.5));border-bottom:5px solid var(--water);animation:seep 7s ease-in infinite}
+@keyframes seep{0%{height:0;opacity:1}75%{height:100%;opacity:1}100%{height:100%;opacity:0}}
+.dband .probe{position:absolute;left:50%;top:-10px;bottom:-10px;width:22px;margin-left:-11px;background:#fbfaf6;border:2px solid var(--rule);border-radius:11px}
+
+/* =========================================== INDEX STRATA =========================================== */
+.strata{display:flex;flex-direction:column;border:2.5px solid var(--rule)}
+.st{flex:1;display:flex;align-items:center;gap:34px;padding:0 40px;background:var(--bg);color:var(--fg);border-bottom:2px solid var(--rule);cursor:pointer;transition:flex .5s var(--ease),filter .3s;position:relative;overflow:hidden}
+.st:last-child{border-bottom:0}
+.st:hover{flex:1.9;filter:saturate(1.15)}
+.st .pn{font:600 22px var(--mono);letter-spacing:.12em;width:130px}
+.st b{font:900 40px var(--serif);white-space:nowrap}
+.st .ds{font:400 23px var(--cond);opacity:0;transform:translateX(-20px);transition:all .5s var(--ease)}
+.st:hover .ds{opacity:.9;transform:none}
+.st .pg{margin-left:auto;font:600 24px var(--mono)}
+
+/* =========================================== FLIP CARDS =========================================== */
+.flip{position:relative;perspective:1800px;cursor:pointer}
+.flip .in{position:absolute;inset:0;transition:transform .9s var(--ease);transform-style:preserve-3d}
+.flip.open .in{transform:rotateY(180deg)}
+.flip .fa,.flip .fb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2.5px solid var(--rule);padding:30px 34px;background:rgba(255,255,255,.5);display:flex;flex-direction:column;gap:14px}
+.flip .fb{transform:rotateY(180deg);background:var(--ink);color:var(--map)}
+.flip .fb .cap{background:var(--red)}
+.flip:hover .fa{box-shadow:8px 8px 0 var(--hair)}
+
+/* =========================================== MISC COMPONENTS =========================================== */
+.chipsS{display:flex;gap:14px;flex-wrap:wrap}
+.chipsS span{font:500 22px var(--cond);border:2px solid var(--rule);padding:6px 16px;background:rgba(255,255,255,.45)}
+.chipsS span.ok::after{content:" ✓";color:var(--green);font-weight:700}
+.chipsS span.no{border-color:var(--red);color:var(--red);font-weight:600}
+.term{font:600 24px var(--serif);border:2px solid var(--rule);padding:8px 18px;background:#fbfaf6;cursor:pointer}
+.term.on{background:var(--ink);color:var(--map)}
+.pane{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s}
+.pane.on{opacity:1;visibility:visible}
+.pop{opacity:0;transform:scale(.6);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.slide.visible .pop{opacity:1;transform:none;transition-delay:calc(var(--d,0)*1s)}
+.dot{display:inline-block;transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.slide.visible .dot{transform:scale(1);transition-delay:calc(var(--d,0)*1s)}
+.mel{position:absolute}
+.badge{display:inline-block;font:600 20px var(--mono);padding:4px 12px;border:2px solid var(--rule);background:#fbfaf6;margin:0 8px 8px 0}
+.stamp{border:3px dashed var(--red);color:var(--red);font:700 26px/1.45 var(--serif);padding:12px 20px;background:rgba(179,38,30,.05);transform:rotate(-1.5deg)}
+.reftbl td{font-size:22px}
+#posTbl td{padding:20px 14px}
+
+/* =========================================== INTERFERENCE JARS & DETECTABLE-ITEM LIST =========================================== */
+#matK{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.mk .mkh{height:72px} .mk .mkh b{display:block;font:900 34px/1.2 var(--serif)} .mk .mkh span{font:500 22px/1.3 var(--cond);color:var(--ink2)}
+.mk svg{width:426px;height:470px;display:block;margin-top:22px;overflow:visible} .mk label{display:flex;align-items:center;justify-content:center;gap:12px;font:600 23px var(--cond)} .mk label i{font-style:normal} .mk label input{width:270px}
+.mk p{font:700 25px/1.3 var(--serif);color:var(--red);text-align:center;margin-top:4px}
+.dgh{font:600 21px var(--mono);letter-spacing:.06em;margin:16px 0 7px} .dgh:first-child{margin-top:0}
+.dtb{display:flex;align-items:center;justify-content:space-between;width:100%;height:64px;margin-bottom:7px;padding:0 20px;border:2px solid var(--rule);border-left:12px solid var(--c);background:rgba(255,255,255,.45);cursor:pointer;color:var(--ink);transition:background .25s,color .25s,transform .35s var(--ease)}
+.dtb b{font:900 29px var(--serif)} .dtb span{font:500 22px var(--cond);opacity:.8} .dtb:hover{background:var(--map2)} .dtb.on{background:var(--ink);color:var(--map);transform:translateX(14px)}
+#detChain{display:grid;grid-template-columns:1fr 34px 1.15fr 34px 1fr;gap:8px;align-items:stretch;height:176px}
+.dc{border:2.5px solid var(--rule);background:rgba(255,255,255,.5);padding:14px 18px;animation:dcin .55s var(--ease) both} .dc span{display:block;font:600 18px var(--mono);letter-spacing:.08em;color:var(--ink3);margin-bottom:8px} .dc b{font:700 28px/1.38 var(--serif)}
+.dc.out{background:var(--c);border-color:var(--c);color:#fff} .dc.out span{color:rgba(255,255,255,.85)}
+.da{align-self:center;text-align:center;font:700 32px var(--mono);color:var(--red);font-style:normal}
+@keyframes dcin{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+
+/* =========================================== CHROME OUTSIDE THE STAGE =========================================== */
+.chrome-out{position:fixed;z-index:900;font:500 13px 'IBM Plex Mono',monospace}
+#prog{left:0;bottom:0;height:3px;background:#B3261E;width:0;transition:width .3s}
+#counter{right:16px;bottom:10px;background:rgba(29,27,23,.82);color:#F2EEE2;padding:4px 10px;cursor:pointer}
+#stepdots{right:16px;bottom:36px;display:flex;gap:5px}
+#stepdots i{width:8px;height:8px;border-radius:50%;background:rgba(29,27,23,.25)} #stepdots i.on{background:#B3261E}
+#idx{inset:0;background:rgba(29,27,23,.92);display:none;overflow:auto;padding:40px 6vw;color:#F2EEE2}
+#idx.open{display:block}
+#idx h5{font:600 14px 'IBM Plex Mono';letter-spacing:.14em;color:#e9a39e;margin-bottom:14px}
+#idx ol{columns:3;font:400 15px/1.9 'Noto Serif TC',serif;padding-left:28px}
+#idx a{color:#F2EEE2;text-decoration:none} #idx a:hover{color:#e9a39e}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<pattern id="pLoam" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#B98B4E"/><path d="M0 8h7M9 8h7" stroke="#1D1B17" stroke-width="1"/><circle cx="8" cy="3" r="1.1" fill="#1D1B17"/></pattern>
+<pattern id="pClay" width="22" height="10" patternUnits="userSpaceOnUse"><rect width="22" height="10" fill="#9C4A2F"/><path d="M0 5h14" stroke="#1D1B17" stroke-width="1.2"/></pattern>
+<pattern id="pSand" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#E2CF98"/><circle cx="3" cy="3" r="1.2" fill="#1D1B17"/><circle cx="9" cy="8" r="1" fill="#1D1B17"/></pattern>
+<pattern id="pWet" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#2F6E8E" opacity=".35"/><path d="M0 10L10 0" stroke="#2F6E8E" stroke-width="1"/></pattern>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1D1B17"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#B3261E"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2F6E8E"/></marker>
+</defs></svg>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- ============ 01 COVER ============ -->
+<section class="slide" data-title="封面" data-fx="cover">
+  <svg viewBox="0 0 420 900" style="position:absolute;left:110px;top:90px;width:420px;height:900px;overflow:visible">
+    <g id="cvDrops"></g>
+    <rect class="dropin" x="80" y="90" width="230" height="250" fill="url(#pLoam)" stroke="#1D1B17" stroke-width="3"/>
+    <rect class="dropin" style="--d:.15" x="80" y="340" width="230" height="250" fill="url(#pClay)" stroke="#1D1B17" stroke-width="3"/>
+    <rect class="dropin" style="--d:.3" x="80" y="590" width="230" height="250" fill="url(#pSand)" stroke="#1D1B17" stroke-width="3"/>
+    <rect id="cvWet" x="80" y="90" width="230" height="0" fill="url(#pWet)"/>
+    <line id="cvFront" x1="72" x2="318" y1="90" y2="90" stroke="#2F6E8E" stroke-width="5"/>
+    <rect class="dropin" style="--d:.5" x="183" y="50" width="24" height="810" rx="12" fill="#fbfaf6" stroke="#2b2824" stroke-width="2"/>
+    <g id="cvSens"><rect x="177" y="197" width="36" height="36" fill="#7a2a22"/><rect x="177" y="447" width="36" height="36" fill="#7a2a22"/><rect x="177" y="697" width="36" height="36" fill="#7a2a22"/></g>
+    <g font-family="IBM Plex Mono" font-size="20" fill="#4a463e" text-anchor="end"><text x="66" y="97">0</text><text x="66" y="347">10</text><text x="66" y="597">20</text><text x="66" y="847">30 cm</text></g>
+    <g font-size="22" font-weight="600" fill="#1D1B17"><text x="330" y="212">Z1 · 5 cm</text><text x="330" y="462">Z2 · 15 cm</text><text x="330" y="712">Z3 · 25 cm</text></g>
+    <g font-size="20" fill="#4a463e"><text x="330" y="240">壤土</text><text x="330" y="490">黏壤土</text><text x="330" y="740">砂土</text></g>
+  </svg>
+  <div class="rv m" style="position:absolute;left:660px;top:150px;font-size:21px;font-weight:600;letter-spacing:.16em;color:var(--red)">SHEET 01 · 研究進度與實驗規劃</div>
+  <h1 class="rv" style="--d:.1;position:absolute;left:656px;top:200px;width:1180px;font:900 138px/1.24 var(--serif)">以單桿多感測器<br>辨識土壤結構</h1>
+  <p class="rv c" style="--d:.2;position:absolute;left:660px;top:590px;width:1120px;font-size:32px;line-height:1.5;color:#4a463e">Identifying soil structure with a single multi-sensor probe</p>
+  <div class="hint rv" style="--d:.5;left:660px;top:690px">← → 換頁　同一頁按 → 會逐步展開　畫面上可點、可拖曳</div>
+  <table style="position:absolute;right:72px;bottom:72px;width:760px;border:2px solid #2b2824;font-size:21px">
+    <tr><td class="m" style="width:130px;color:#7a7466">報告人</td><td>馬可</td><td class="m" style="width:100px;color:#7a7466">日期</td><td>2026.12.22（二）</td></tr>
+    <tr><td class="m" style="color:#7a7466">場合</td><td colspan="3">指導教授會議</td></tr>
+  </table>
+</section>
+
+<!-- ============ 02 INDEX ============ -->
+<section class="slide" data-title="圖幅索引（目錄）">
+  <div class="hd"><span class="sec">SHEET 02 · 圖幅索引</span><span>以單桿多感測器辨識土壤結構</span></div>
+  <h2 class="ttl rv">五個部分</h2>
+  <div class="area strata" style="bottom:120px">
+    <div class="st rv" data-go="3" style="--bg:var(--loam);--fg:var(--ink);--d:.05"><span class="pn">PART I</span><b>研究主題與土壤結構</b><span class="ds">研究問題・過往經驗・土壤結構・層界訊號・保水能力・實驗用土</span><span class="pg">03–10</span></div>
+    <div class="st rv" data-go="13" style="--bg:var(--water);--fg:#F2EEE2;--d:.12"><span class="pn">PART II</span><b>感測器分析與選擇</b><span class="ds">電容和水・振盪電路・三大干擾・感測器比較</span><span class="pg">11–15</span></div>
+    <div class="st rv" data-go="19" style="--bg:var(--sand);--fg:var(--ink);--d:.19"><span class="pn">PART III</span><b>深度、範圍與事件特徵</b><span class="ds">5／15／25 cm・薄層反例・入滲模擬・三個特徵・能偵測什麼</span><span class="pg">16–21</span></div>
+    <div class="st rv" data-go="24" style="--bg:var(--clay);--fg:#F2EEE2;--d:.26"><span class="pn">PART IV</span><b>實驗設計</b><span class="ds">四道關卡・48 次裝填・灌溉控制</span><span class="pg">22–25</span></div>
+    <div class="st rv" data-go="29" style="--bg:var(--map2);--fg:var(--ink);--d:.33"><span class="pn">PART V</span><b>研究目的與文獻</b><span class="ds">研究的目的・定位矩陣・必讀文獻・延伸文獻</span><span class="pg">26–31</span></div>
+  </div>
+  <div class="hint rv" style="--d:.6;left:72px;bottom:66px">游標移到土層上看內容，點一下直接跳過去</div>
+</section>
+
+<!-- ============ 03 PART I ============ -->
+<section class="slide div" data-title="PART I 研究主題與土壤結構">
+  <div class="bn">I</div>
+  <div class="pn rv">PART I · 04–10</div>
+  <h2 class="rv" style="--d:.1">研究主題<br>與土壤結構</h2>
+  <div class="chips rv" style="--d:.3"><a data-go="4">04 研究摘要</a><a data-go="5">05 研究問題</a><a data-go="6">06 過往經驗</a><a data-go="7">07 土壤結構分析</a><a data-go="8">08 不同層界的訊號</a><a data-go="9">09 保水能力</a><a data-go="10">10 實驗用土</a></div>
+  <div class="dband dropin"><div style="background:var(--loam)"></div><div style="background:var(--clay)"></div><div style="background:var(--sand)"></div><i class="seep"></i><i class="probe"></i></div>
+</section>
+
+<!-- ============ 04 ABSTRACT ============ -->
+<section class="slide" data-title="研究摘要">
+  <div class="hd"><span class="sec">SHEET 04 · 研究摘要</span><span>PART I 研究主題與土壤結構</span></div>
+  <h2 class="ttl rv">是否能利用便宜的多深度探頭看出關於土壤的資訊</h2>
+  <div class="area">
+    <svg viewBox="0 0 1776 520" style="width:1776px;height:520px;margin-top:36px">
+      <g class="f" data-s="1">
+        <g fill="#d9d2bf"><circle cx="110" cy="150" r="52"/><circle cx="185" cy="115" r="64"/><circle cx="258" cy="150" r="50"/><rect x="110" y="140" width="150" height="62"/></g>
+        <g class="rain"><line x1="120" y1="215" x2="114" y2="240"/><line x1="160" y1="215" x2="154" y2="240" style="animation-delay:.3s"/><line x1="200" y1="215" x2="194" y2="240" style="animation-delay:.6s"/><line x1="240" y1="215" x2="234" y2="240" style="animation-delay:.15s"/><line x1="140" y1="215" x2="134" y2="240" style="animation-delay:.8s"/><line x1="220" y1="215" x2="214" y2="240" style="animation-delay:.45s"/></g>
+        <text x="185" y="470" text-anchor="middle" class="lab">① 受控供水事件</text>
+      </g>
+      <g class="f" data-s="2">
+        <line x1="330" y1="260" x2="420" y2="260" stroke="#1D1B17" stroke-width="3" marker-end="url(#ah)"/>
+        <rect x="460" y="60" width="220" height="126" fill="url(#pLoam)" stroke="#1D1B17" stroke-width="2"/><rect x="460" y="186" width="220" height="126" fill="url(#pClay)" stroke="#1D1B17" stroke-width="2"/><rect x="460" y="312" width="220" height="126" fill="url(#pSand)" stroke="#1D1B17" stroke-width="2"/>
+        <rect class="wetg" x="460" y="60" width="220" height="378" fill="url(#pWet)"/>
+        <rect x="560" y="36" width="20" height="424" rx="10" fill="#fbfaf6" stroke="#1D1B17" stroke-width="2"/>
+        <g fill="#B3261E"><rect x="554" y="110" width="32" height="26"/><rect x="554" y="236" width="32" height="26"/><rect x="554" y="362" width="32" height="26"/></g>
+        <text x="570" y="500" text-anchor="middle" class="lab">② 單桿三區電容探頭</text>
+      </g>
+      <g class="f" data-s="3">
+        <line x1="715" y1="260" x2="795" y2="260" stroke="#1D1B17" stroke-width="3" marker-end="url(#ah)"/>
+        <line x1="830" y1="50" x2="830" y2="430" stroke="#1D1B17" stroke-width="2"/><line x1="830" y1="430" x2="1270" y2="430" stroke="#1D1B17" stroke-width="2"/>
+        <path class="draw" d="M832 410 H890 C912 410 915 160 944 160 C1010 160 1080 200 1265 215" fill="none" stroke="#B7791F" stroke-width="5"/>
+        <path class="draw" d="M832 410 H980 C1000 410 1008 230 1036 230 C1100 230 1170 260 1265 268" fill="none" stroke="#2F6E8E" stroke-width="5" style="transition-delay:.4s"/>
+        <path class="draw" d="M832 410 H1085 C1095 410 1100 190 1116 190 C1150 190 1200 300 1265 330" fill="none" stroke="#3F7A3A" stroke-width="5" style="transition-delay:.8s"/>
+        <g stroke="#4a463e" stroke-dasharray="5 5" stroke-width="1.5"><line x1="915" y1="60" x2="915" y2="430"/><line x1="1006" y1="60" x2="1006" y2="430"/></g>
+        <line x1="917" y1="80" x2="1002" y2="80" stroke="#B3261E" stroke-width="3" marker-end="url(#ahr)"/><text x="960" y="70" text-anchor="middle" font-size="26" fill="#B3261E" font-weight="600">Δt</text>
+        <g font-size="21" font-family="IBM Plex Mono"><text x="1180" y="200" fill="#B7791F">5 cm</text><text x="1180" y="255" fill="#2F6E8E">15 cm</text><text x="1190" y="355" fill="#3F7A3A">25 cm</text></g>
+        <text x="1050" y="500" text-anchor="middle" class="lab">③ 反應的先後・幅度・恢復</text>
+      </g>
+      <g class="f" data-s="4">
+        <line x1="1290" y1="260" x2="1360" y2="260" stroke="#1D1B17" stroke-width="3" marker-end="url(#ah)"/>
+        <rect x="1380" y="60" width="392" height="380" fill="#1D1B17"/>
+        <g font-family="IBM Plex Mono" font-size="21" fill="#e9a39e"><text x="1410" y="112">層界位置</text><text x="1410" y="230">材料可能性</text><text x="1410" y="340">不確定度</text></g>
+        <g fill="#F2EEE2" font-weight="700"><text x="1410" y="166" font-size="40">≈ 10・20 cm</text><text x="1410" y="280" font-size="30">壤 / 黏壤 / 砂</text><text x="1410" y="394" font-size="34">± 附信心</text></g>
+        <text x="1576" y="500" text-anchor="middle" class="lab" style="fill:#B3261E;font-weight:600">④ 目標輸出（尚未實測）</text>
+      </g>
+    </svg>
+    <div class="key f" data-s="4" style="position:absolute;left:0;top:640px;width:1776px">不只量「每層多濕」，而是推回「層界在哪、可能是什麼材料」，並附上不確定度。</div>
+  </div>
+</section>
+
+<!-- ============ 05 RQ ============ -->
+<section class="slide" data-title="研究問題與假設" data-fx="rq" data-steps="2">
+  <div class="hd"><span class="sec">SHEET 05 · 研究問題與可否證假設</span><span>PART I 研究主題與土壤結構</span></div>
+  <h2 class="ttl rv">但有幾個問題一定要透過實驗得知</h2>
+  <div class="area" style="display:grid;grid-template-columns:repeat(2,1fr);gap:48px;bottom:120px">
+    <div class="flip rv" style="--d:.1"><div class="in">
+      <div class="fa"><span class="cap">RQ1 · 訊號</span>
+        <svg viewBox="0 0 480 150" style="width:100%;height:290px"><path class="flowdash" d="M10 75 Q50 10 90 75 T170 75 T250 75 T330 75 T410 75 T470 75" fill="none" stroke="#B3261E" stroke-width="5"/><rect x="200" y="20" width="70" height="110" fill="none" stroke="#1D1B17" stroke-width="3" rx="35"/></svg>
+        <div style="font:700 50px/1.45 var(--serif)">套管內單區電極，重裝後能否分辨不同含水率？</div></div>
+      <div class="fb"><span class="cap">H1 · 假設</span><div style="font:700 48px/1.5 var(--serif)">水分造成的頻率變化 ＞ 2 ×（重裝差異＋溫度漂移）</div><div style="font:400 30px/1.6 var(--serif);opacity:.85">門檻於預試後、正式試驗前鎖定</div><div style="margin-top:auto;font:600 36px/1.5 var(--serif);color:#e9a39e">失敗 → 改電極、封裝或電路；不進入整桿</div></div></div></div>
+    <div class="flip rv" style="--d:.2"><div class="in">
+      <div class="fa"><span class="cap">RQ2 · 分層</span>
+        <svg viewBox="0 0 480 150" style="width:100%;height:290px"><rect x="140" y="10" width="200" height="44" fill="url(#pLoam)" stroke="#1D1B17"/><rect x="140" y="54" width="200" height="44" fill="url(#pClay)" stroke="#1D1B17"/><rect x="140" y="98" width="200" height="44" fill="url(#pSand)" stroke="#1D1B17"/><line x1="120" y1="54" x2="360" y2="54" stroke="#B3261E" stroke-width="4" class="flowdash"/><line x1="120" y1="98" x2="360" y2="98" stroke="#B3261E" stroke-width="4" class="flowdash"/><text x="390" y="90" font-size="56" fill="#B3261E" font-weight="700">?</text></svg>
+        <div style="font:700 50px/1.45 var(--serif)">加入事件反應特徵（M1），是否比只用靜態讀值（M0）更能辨識層界？</div></div>
+      <div class="fb"><span class="cap">H2 · 假設</span><div style="font:700 48px/1.5 var(--serif)">盲測土柱上，M1 的層界誤報＋漏檢率顯著低於 M0</div><div style="margin-top:auto;font:600 36px/1.5 var(--serif);color:#e9a39e">失敗 → 事件特徵不列為主張；改評估增加測區或其他物理量</div></div></div></div>
+  </div>
+  <div class="hint rv" style="--d:.5;left:72px;bottom:66px">點卡片翻面看假設與「怎樣算失敗」</div>
+</section>
+
+<!-- ============ 06 POSITIONING ============ -->
+<section class="slide" data-title="過往的判讀方法能給甚麼經驗">
+  <div class="hd"><span class="sec">SHEET 06 · 過往經驗</span><span>PART I 研究主題與土壤結構</span></div>
+  <h2 class="ttl rv">過往的判讀方法能給甚麼經驗</h2>
+  <div class="area">
+    <svg class="f" data-s="5" viewBox="0 0 1776 560" style="position:absolute;left:0;top:0;width:1776px;height:560px"><g stroke="#B3261E" stroke-width="3" class="flowdash" fill="none"><line x1="640" y1="110" x2="690" y2="200"/><line x1="1136" y1="110" x2="1086" y2="200"/><line x1="640" y1="420" x2="690" y2="350"/><line x1="1136" y1="420" x2="1086" y2="350"/></g></svg>
+    <div class="box f" data-s="1" style="position:absolute;left:0;top:0;width:640px;height:220px"><span class="cap o">已有人做</span><div style="font:700 30px var(--serif)">商用單桿多深度探頭</div><div class="lab" style="font-size:22px;margin-top:8px">Sentek EnviroSCAN 最多 16 感測器；Campbell SoilVUE10 6／9 深度</div></div>
+    <div class="box f" data-s="2" style="position:absolute;right:0;top:0;width:640px;height:220px"><span class="cap o">已有人做</span><div style="font:700 30px var(--serif)">用深度反應時間看優先流、側向流</div><div class="lab" style="font-size:22px;margin-top:8px">Lin &amp; Zhou 2008；Graham &amp; Lin 2011</div></div>
+    <div class="box f" data-s="3" style="position:absolute;left:0;top:330px;width:640px;height:220px"><span class="cap o">已有人做</span><div style="font:700 30px var(--serif)">由水分時間序列推質地或水力參數</div><div class="lab" style="font-size:22px;margin-top:8px">HYDRUS 反推；2025 年 LSTM 質地分類</div></div>
+    <div class="box f" data-s="4" style="position:absolute;right:0;top:330px;width:640px;height:220px"><span class="cap o">已有人做</span><div style="font:700 30px var(--serif)">低成本電容模組特性研究</div><div class="lab" style="font-size:22px;margin-top:8px">Placidi et al. 2020</div></div>
+    <div class="box hl f" data-s="5" style="position:absolute;left:690px;top:150px;width:396px;height:260px;border-color:var(--red);background:#fbfaf6"><span class="cap r">本研究要補的缺口</span><div style="font:900 38px/1.6 var(--serif)" class="red">事件特徵判層<br>＋已知真值盲測</div></div>
+    <div class="key f" data-s="5" style="position:absolute;left:0;top:600px;width:1700px">硬體不是貢獻。貢獻是一個能被否證的問題：事件反應能不能提高層界辨識？</div>
+  </div>
+  <div class="src">初步檢索：各組成都有人做過，這個組合目前查無直接前例（非完整專利檢索）</div>
+</section>
+
+<!-- ============ 07 SOIL PHASES ============ -->
+<section class="slide" data-title="土壤結構分析" data-fx="phase">
+  <div class="hd"><span class="sec">SHEET 07 · 土壤三相</span><span>PART I 研究主題與土壤結構</span></div>
+  <h2 class="ttl rv">土壤結構分析</h2>
+  <div class="area" style="display:grid;grid-template-columns:1.6fr 1fr;gap:40px">
+    <div class="rv" style="--d:.1">
+      <svg id="phBar" viewBox="0 0 1040 300" style="width:100%;height:300px"></svg>
+      <div class="ctrl" style="margin:16px 0 10px"><label>把水倒進孔隙 <input type="range" id="phW" min="0" max="50" value="25" style="width:420px"></label></div>
+      <div style="display:flex;gap:50px;align-items:flex-end;margin:14px 0 30px"><div><div class="stat r" id="phTh" style="font-size:72px">0.25</div><div class="slbl">體積含水率 θ = V水 / V總</div></div><div class="slbl" id="phMsg" style="font-size:24px;max-width:520px"></div></div>
+      <div style="display:flex;gap:14px" id="terms"><button class="term" data-t="0">質地 texture</button><button class="term" data-t="1">構造 structure</button><button class="term" data-t="2">層次 horizon</button></div>
+      <div id="termTxt" style="font:400 26px/1.6 var(--serif);margin-top:16px;min-height:90px;color:var(--ink2)">點上面三個詞，看它們的意思與本研究的處理方式。</div>
+    </div>
+    <div class="box hl rv" style="--d:.25"><span class="cap r">互動 · 秤重回算</span>
+      <div class="ctrl" style="flex-direction:column;align-items:flex-start;gap:12px"><label>濕土 m<sub>w</sub> (g) <input type="number" id="mw" value="150"></label><label>乾土 m<sub>d</sub> (g) <input type="number" id="md" value="130"></label><label>土體 V (cm³) <input type="number" id="vv" value="100"></label></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 18px"><div><div class="stat" id="o_w" style="font-size:40px">–</div><div class="slbl">質量含水率 w</div></div><div><div class="stat" id="o_rb" style="font-size:40px">–</div><div class="slbl">乾容重 ρb</div></div><div><div class="stat r" id="o_th" style="font-size:40px">–</div><div class="slbl">體積含水率 θ</div></div></div>
+      <div class="fx" style="font-size:24px">θ = w × ρb / ρw</div>
+      <div class="key sm" style="margin-top:20px;font-size:26px">w 15.4% 不能當成 θ 20%：搞混直接差 20–30%</div></div>
+  </div>
+  <div class="src">USDA 粒徑分級；三相比例為教科書典型示意值</div>
+</section>
+
+<!-- ============ 08 WATER PHYSICS ============ -->
+<section class="slide" data-title="不同層界所呈現不同的訊號" data-fx="w9">
+  <div class="hd"><span class="sec">SHEET 08 · 層界與水分</span><span>PART I 研究主題與土壤結構</span></div>
+  <h2 class="ttl rv">不同層界所呈現不同的訊號</h2>
+  <div class="area">
+    <div class="ctrl rv" style="--d:.1"><button class="tb on" data-m="perch">介面 1：壤土 → 黏壤土（阻水）</button><button class="tb" data-m="barrier">介面 2：黏壤土 → 砂土（毛細屏障）</button><button class="tb r" id="w9Go">▶ 重新放水</button><button class="tb" id="w9Fx">公式</button></div>
+    <div class="rv" style="--d:.2;display:grid;grid-template-columns:330px 1fr;gap:34px;margin-top:22px">
+      <canvas id="w9Col" width="330" height="600" style="width:330px;height:600px"></canvas>
+      <div style="position:relative">
+        <canvas id="w9Chart" width="1300" height="470" style="width:1300px;height:470px"></canvas>
+        <div class="legend" style="margin:6px 0 14px"><span><i style="background:#B7791F"></i>上層測區</span><span><i style="background:#2F6E8E"></i>下層測區</span><span><i style="background:#cdc4ad;height:12px"></i>供水中</span></div>
+        <div class="key sm" id="w9Msg"></div>
+        <div id="w9Formula" class="box" style="position:absolute;right:0;top:0;display:none;background:#fbfaf6"><span class="cap">Richards 方程（z 向上為正）</span><div class="fx">q = −K(h)·∂(h+z)/∂z
+∂θ/∂t = ∂/∂z[K(h)(∂h/∂z+1)]</div><span class="cap" style="margin-top:12px">van Genuchten (1980)</span><div class="fx">θ(h) = θr + (θs−θr) / [1+(α|h|)^n]^m
+m = 1 − 1/n</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="src">示意動畫（簡化桶模型），非 Richards 數值解；van Genuchten (1980) SSSAJ 44:892–898</div>
+</section>
+
+<!-- ============ 09 HYDRAULIC PARAMS ============ -->
+<section class="slide" data-title="不同土，保水能力不同" data-fx="vg">
+  <div class="hd"><span class="sec">SHEET 09 · 水力參數</span><span>PART I 研究主題與土壤結構</span></div>
+  <h2 class="ttl rv">不同土，保水能力不同</h2>
+  <div class="area" style="display:grid;grid-template-columns:1.25fr 1fr;gap:40px">
+    <div class="rv" style="--d:.1"><svg id="vgChart" viewBox="0 0 1000 560" style="width:100%;height:560px"></svg>
+      <div class="ctrl"><label>吸力 |h| <input type="range" id="vgH" min="-2" max="2" step="0.02" value="0" style="width:520px"><output id="vgHo">1 m</output></label></div></div>
+    <div class="rv" style="--d:.25">
+      <div id="vgRead" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:30px"></div>
+      <span class="cap">飽和導水率 Ks（對數尺度，cm/d）</span>
+      <div id="ksBars" style="margin-top:10px"></div>
+      <div class="key sm" style="margin-top:26px">Ks 跨兩個數量級 → 排列後同時產生「阻水」與「毛細屏障」兩種介面</div>
+    </div>
+  </div>
+  <div class="src">Carsel &amp; Parrish (1988) WRR 24(5):755–769 類別平均值，不是本校土樣實測</div>
+</section>
+
+<!-- ============ 10 MATERIALS ============ -->
+<section class="slide" data-title="實驗用土" data-fx="mat" data-steps="2">
+  <div class="hd"><span class="sec">SHEET 10 · 實驗用土</span><span>PART I 研究主題與土壤結構</span></div>
+  <h2 class="ttl rv">實驗用土</h2>
+  <div class="area">
+    <div class="ctrl rv" id="matTabs"><button class="tb on" data-p="0">階段 1 · 單區訊號篩選</button><button class="tb" data-p="1">階段 3 · 已知層序盲測</button><button class="tb" data-p="2">階段 2 之後 · 干擾因子</button></div>
+    <div style="position:absolute;left:0;right:0;top:80px;bottom:0">
+      <div class="pane on" data-p="0">
+        <svg viewBox="0 0 900 560" style="position:absolute;left:0;top:0;width:900px;height:560px">
+          <g><path d="M120 80 h240 v400 q0 40 -40 40 h-160 q-40 0 -40 -40z" fill="url(#pSand)" stroke="#1D1B17" stroke-width="4"/><rect x="100" y="56" width="280" height="30" fill="#fbfaf6" stroke="#1D1B17" stroke-width="3"/><text x="240" y="40" text-anchor="middle" font-size="44" font-weight="900">A</text></g>
+          <g><path d="M540 80 h240 v400 q0 40 -40 40 h-160 q-40 0 -40 -40z" fill="url(#pLoam)" stroke="#1D1B17" stroke-width="4"/><rect x="520" y="56" width="280" height="30" fill="#fbfaf6" stroke="#1D1B17" stroke-width="3"/><text x="660" y="40" text-anchor="middle" font-size="44" font-weight="900">B</text></g>
+        </svg>
+        <div style="position:absolute;left:960px;top:30px;width:780px">
+          <div style="font:900 40px var(--serif)">A　洗淨石英砂</div><div class="lab" style="margin:8px 0 30px">粒徑均勻、低有機質、低導電、重填容易重現；Placidi et al. (2020) 也用矽砂當基準</div>
+          <div style="font:900 40px var(--serif)">B　2 mm 過篩壤土</div><div class="lab" style="margin:8px 0 30px">保水性、介電背景與砂不同 → 檢查要不要分材料校正</div>
+          <div class="key sm">先回答：套管內的電極，到底有沒有量到套管外的水？</div>
+          <div class="slbl" style="margin-top:16px;font-size:22px">未做粒徑分析前只稱 A、B；土樣來源需老師確認</div></div></div>
+      <div class="pane" data-p="1"><svg id="matCols" viewBox="0 0 1776 600" style="width:1776px;height:600px"></svg></div>
+      <div class="pane" data-p="2"><div id="matK"></div><div class="key sm" style="position:absolute;left:0;right:0;bottom:0">水沒有變，讀值卻變了 → 所以實驗一次只改一個因素</div></div>
+    </div>
+  </div>
+  <div class="src">干擾因子為示意動畫，非資料；Placidi et al. (2020) Sensors 20:3585；Kizito et al. (2008) J. Hydrol. 352:367–378</div>
+</section>
+
+<!-- ============ 11 PART II ============ -->
+<section class="slide div" data-title="PART II 感測器分析與選擇">
+  <div class="bn">II</div>
+  <div class="pn rv">PART II · 12–15</div>
+  <h2 class="rv" style="--d:.1">感測器分析<br>與選擇</h2>
+  <div class="chips rv" style="--d:.3"><a data-go="12">12 電容和水</a><a data-go="13">13 振盪電路</a><a data-go="14">14 三大干擾</a><a data-go="15">15 感測器比較</a></div>
+  <div class="dband dropin"><div style="background:var(--map2)"></div><div style="background:var(--water);flex:3"></div><div style="background:var(--map2)"></div><i class="probe"></i></div>
+</section>
+
+<!-- ============ 12 DIELECTRIC ============ -->
+<section class="slide" data-title="電容和水的關係" data-fx="diel">
+  <div class="hd"><span class="sec">SHEET 12 · 感測原理</span><span>PART II 感測器分析與選擇</span></div>
+  <h2 class="ttl rv">電容和水的關係</h2>
+  <div class="area" style="display:grid;grid-template-columns:1fr 1fr;gap:40px">
+    <div class="rv" style="--d:.1"><svg id="dlBox" viewBox="0 0 820 520" style="width:100%;height:520px"></svg>
+      <div class="ctrl" style="margin-top:12px"><label>土壤含水率 θ <input type="range" id="dlTh" min="0.02" max="0.45" step="0.01" value="0.20" style="width:420px"><output id="dlTho">0.20</output></label></div></div>
+    <div class="rv" style="--d:.25">
+      <svg id="dlBar" viewBox="0 0 820 130" style="width:100%;height:130px"></svg>
+      <svg id="dlTopp" viewBox="0 0 820 400" style="width:100%;height:400px"></svg>
+      <div class="fx" style="font-size:23px">θ = −5.3×10⁻² + 2.92×10⁻² εa − 5.5×10⁻⁴ εa² + 4.3×10⁻⁶ εa³</div></div>
+  </div>
+  <div class="src">Topp, Davis &amp; Annan (1980) WRR 16(3):574–582；高黏粒、高有機質、高鹽土仍需土壤特定校正</div>
+</section>
+
+<!-- ============ 13 OSCILLATOR ============ -->
+<section class="slide" data-title="振盪電路與頻率計算" data-fx="osc">
+  <div class="hd"><span class="sec">SHEET 13 · 本研究電路</span><span>PART II 感測器分析與選擇</span></div>
+  <h2 class="ttl rv">電容 → 頻率 → 計數：拖曳電容看頻率怎麼變</h2>
+  <div class="area">
+    <svg class="rv" viewBox="0 0 1776 150" style="width:1776px;height:150px"><g font-size="28" text-anchor="middle" font-weight="600">
+      <rect x="10" y="30" width="330" height="90" fill="url(#pWet)" stroke="#1D1B17" stroke-width="2.5"/><text x="175" y="86">土壤＋電極 C</text>
+      <rect x="480" y="30" width="330" height="90" fill="#fbfaf6" stroke="#1D1B17" stroke-width="2.5"/><text x="645" y="86">TLC555 振盪</text>
+      <rect x="950" y="30" width="330" height="90" fill="#fbfaf6" stroke="#1D1B17" stroke-width="2.5"/><text x="1115" y="86">ESP32 PCNT 計數</text>
+      <rect x="1420" y="30" width="350" height="90" fill="#1D1B17"/><text x="1595" y="86" fill="#F2EEE2" font-family="IBM Plex Mono">N, t, f = N/t</text></g>
+      <g stroke="#B3261E" stroke-width="4" class="flowdash"><line x1="342" y1="75" x2="476" y2="75"/><line x1="812" y1="75" x2="946" y2="75"/><line x1="1282" y1="75" x2="1416" y2="75"/></g></svg>
+    <div class="rv" style="--d:.15;display:grid;grid-template-columns:1.35fr 1fr;gap:40px;margin-top:20px">
+      <div><canvas id="oscWave" width="1000" height="220" style="width:1000px;height:220px;border:2px solid var(--rule);background:#fbfaf6"></canvas>
+        <div class="ctrl" style="margin-top:16px"><label>C<sub>total</sub> (pF) <input type="range" id="cc" min="50" max="1500" value="100" step="10" style="width:420px"><output id="cco">100</output></label><label>RA <input type="number" id="ra" value="10"> kΩ</label><label>RB <input type="number" id="rb" value="100"> kΩ</label></div>
+        <div class="fx" style="margin-top:18px">f ≈ 1 / [ ln2 · (RA + 2RB) · C_total ]</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start">
+        <div><div class="stat" id="f_out">–</div><div class="slbl">理想頻率</div></div>
+        <div><div class="stat r" id="f_cnt">–</div><div class="slbl">1 秒門控計數 N（跑動中）</div></div>
+        <div><div class="stat r" id="f_sens">–</div><div class="slbl">ΔC = +10 pF 時頻率變化</div></div>
+        <div><div class="stat" id="f_par">–</div><div class="slbl">寄生 50 pF 時，有效訊號剩下</div></div>
+        <div class="key sm" style="grid-column:1/3">C 變大 → 頻率變低。韌體保留原始計數 N，不先換成「濕度 %」。</div></div>
+    </div>
+  </div>
+  <div class="src">TI TLC555 Rev. K 資料表；RA/RB 為試算起點，非定案；計數解析度 ≠ 水分解析度</div>
+</section>
+
+<!-- ============ 14 INTERFERENCE ============ -->
+<section class="slide" data-title="三大干擾來源" data-fx="intf" data-steps="3">
+  <div class="hd"><span class="sec">SHEET 14 · 干擾分析</span><span>PART II 感測器分析與選擇</span></div>
+  <h2 class="ttl rv">三個會「假裝成水分變化」的干擾</h2>
+  <div class="area" style="display:grid;grid-template-columns:560px 1fr;gap:40px">
+    <div style="display:flex;flex-direction:column;gap:18px" id="intfBtns">
+      <button class="box rv intfb" data-k="ec" style="--d:.1;text-align:left;cursor:pointer;font:inherit"><span class="cap r">風險最高</span><div style="font:900 32px var(--serif)">導電度 × 低頻</div><div class="lab" style="font-size:22px">kHz 振盪 vs 70 MHz（Kizito 2008）</div></button>
+      <button class="box rv intfb" data-k="par" style="--d:.2;text-align:left;cursor:pointer;font:inherit"><span class="cap">套管</span><div style="font:900 32px var(--serif)">寄生電容稀釋訊號</div><div class="lab" style="font-size:22px">壁厚、氣隙、導線長度</div></button>
+      <button class="box rv intfb" data-k="rod" style="--d:.3;text-align:left;cursor:pointer;font:inherit"><span class="cap">安裝</span><div style="font:900 32px var(--serif)">沿桿優先流</div><div class="lab" style="font-size:22px">光滑桿側讓水更快流下（Campbell）</div></button>
+    </div>
+    <div class="rv" style="--d:.2"><svg id="intfChart" viewBox="0 0 1140 470" style="width:100%;height:470px"></svg>
+      <div class="legend" style="margin:6px 0 12px"><span><i style="border-top:3px dashed #4a463e;background:none"></i>真實水分</span><span><i style="background:#B7791F"></i>5 cm 讀值</span><span><i style="background:#2F6E8E"></i>15 cm 讀值</span></div>
+      <div class="key sm" id="intfMsg">點左邊的干擾，看讀值會被怎麼扭曲。</div></div>
+  </div>
+  <div class="src">示意曲線，非資料；Kizito et al. (2008) J. Hydrol. 352:367–378；Campbell SoilVUE10 產品頁</div>
+</section>
+
+<!-- ============ 15 SENSORS ============ -->
+<section class="slide" data-title="感測器比較" data-fx="sens">
+  <div class="hd"><span class="sec">SHEET 15 · 感測器比較</span><span>PART II 感測器分析與選擇</span></div>
+  <h2 class="ttl rv">感測器比較</h2>
+  <div class="area" style="display:grid;grid-template-columns:1.25fr 1fr;gap:40px">
+    <div class="rv" style="--d:.1"><div class="ctrl" id="sensTabs"><button class="tb on" data-f="all">全部</button><button class="tb" data-f="ref">參考／對照</button><button class="tb" data-f="mine">本研究自製</button><button class="tb" data-f="com">市售多深度</button></div>
+      <svg id="sensMap" viewBox="0 0 1000 600" style="width:100%;height:600px;margin-top:10px"></svg></div>
+    <div class="box hl rv" style="--d:.25" id="sensCard"></div>
+  </div>
+  <div class="src">Campbell 型錄；METER TEROS 10 產品頁與手冊；DigiKey／element14 查詢；價格未含運費稅額，非報價</div>
+</section>
+
+<!-- ============ 16 PART III ============ -->
+<section class="slide div" data-title="PART III 深度、範圍與事件特徵">
+  <div class="bn">III</div>
+  <div class="pn rv">PART III · 17–21</div>
+  <h2 class="rv" style="--d:.1">深度、範圍<br>與事件特徵</h2>
+  <div class="chips rv" style="--d:.3"><a data-go="17">17 判斷依據</a><a data-go="18">18 可辨識性</a><a data-go="19">19 入滲模擬</a><a data-go="20">20 三個特徵</a><a data-go="21">21 能偵測什麼</a></div>
+  <div class="dband dropin"><div style="background:var(--loam)"></div><div style="background:var(--clay)"></div><div style="background:var(--sand)"></div><i class="seep"></i><i class="probe"></i></div>
+</section>
+
+<!-- ============ 17 DEPTH ============ -->
+<section class="slide" data-title="深度與範圍判斷依據" data-fx="depth">
+  <div class="hd"><span class="sec">SHEET 17 · 深度與範圍</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <h2 class="ttl rv">為什麼放在 5／15／25 cm？拖曳影響範圍試試看</h2>
+  <div class="area" style="display:grid;grid-template-columns:620px 1fr;gap:50px">
+    <div class="rv" style="--d:.1"><svg id="dpCol" viewBox="0 0 620 680" style="width:620px;height:680px"></svg></div>
+    <div class="rv" style="--d:.2">
+      <div class="ctrl"><label>單區軸向半寬 <input type="range" id="dpHw" min="1" max="10" step="0.5" value="3" style="width:460px"><output id="dpHwo">3 cm</output></label></div>
+      <div class="key" id="dpMsg" style="margin:22px 0 30px;min-height:110px"></div>
+      <div style="display:grid;grid-template-columns:420px 1fr;gap:30px;align-items:center">
+        <svg id="dpTop" viewBox="0 0 420 420" style="width:420px;height:420px"></svg>
+        <div style="font:400 25px/1.7 var(--serif)"><b>軸向</b>：套管電容主要深度區間約 10 cm<br><span class="slbl">Paltineanu &amp; Starr 1997</span><br><b>徑向</b>：約管壁外 10 cm<br><span class="slbl">Campbell 型錄；原廠數據，需實測</span><br><b>槽寬 25 cm</b>：置中離側壁 12.5 cm，需邊界試驗確認</div></div>
+    </div>
+  </div>
+  <div class="src">Paltineanu &amp; Starr (1997) SSSAJ 61:1576–1585；Evett et al. (2006) VZJ 5(3):894–907</div>
+</section>
+
+<!-- ============ 18 IDENTIFIABILITY ============ -->
+<section class="slide" data-title="可辨識性：薄層反例（互動）" data-fx="ident">
+  <div class="hd"><span class="sec">SHEET 18 · 可辨識性分析</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <h2 class="ttl rv">三個測區，看得見夾在中間的薄層嗎？</h2>
+  <div class="area" style="display:grid;grid-template-columns:1.2fr 1fr;gap:40px">
+    <div class="rv" style="--d:.1"><div class="ctrl"><label><input type="checkbox" id="thin" checked> 加入薄層（90–110 mm，θ 0.40）</label><label><input type="checkbox" id="scan"> 改成每 10 mm 掃描</label></div>
+      <div class="ctrl" style="margin-top:10px"><label>影響範圍 <input type="range" id="win" min="10" max="120" value="30" step="5" style="width:420px"><output id="wino">30 mm</output></label><button class="tb r" id="idPlay">▶ 自動掃過</button></div>
+      <svg id="idChart" viewBox="0 0 720 470" style="width:100%;height:600px"></svg></div>
+    <div class="rv" style="--d:.25">
+      <div class="box" style="min-height:250px"><span class="cap">即時判讀</span><p id="idMsg" style="font:400 30px/1.6 var(--serif)"></p></div>
+      <div class="key" style="margin-top:34px">三區有盲區，「三區」不是定案：固定三區、增加測區、深度掃描三案用同一批真值比較。</div>
+      <div class="slbl" style="font-size:22px;margin-top:20px">掃描步距 ≠ 地質解析度。背景 θ 0.20。</div></div>
+  </div>
+  <div class="src">數學反例，非土壤實驗；對應程式 experiment/identifiability.py</div>
+</section>
+
+<!-- ============ 19 SIMULATION ============ -->
+<section class="slide" data-title="分層入滲模擬（互動）" data-fx="sim">
+  <div class="hd"><span class="sec">SHEET 19 · 事件反應模擬</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <h2 class="ttl rv">同一場「降雨」，不同層序長出不同曲線</h2>
+  <div class="area">
+    <div class="ctrl rv"><label>層序 <select id="order">
+      <option value="L,C,S">壤土／黏壤土／砂土（原設計）</option><option value="L,L,L">均質壤土（無層界對照）</option><option value="S,C,L">砂土／黏壤土／壤土（反轉）</option><option value="S,S,L">砂土／砂土／壤土（粗覆細）</option><option value="L,L,S">壤土／壤土／砂土（細覆粗）</option></select></label>
+      <label>供水 <input type="range" id="rain" min="10" max="120" value="60" step="5" style="width:180px"><output id="raino">60 mm/h</output></label>
+      <label>感測半寬 <input type="range" id="hw" min="0.5" max="5" value="1" step="0.5" style="width:150px"><output id="hwo">1 cm</output></label></div>
+    <div class="rv" style="--d:.15;display:grid;grid-template-columns:380px 1fr;gap:30px;margin-top:18px">
+      <div><svg id="colSvg" viewBox="0 0 290 400" style="width:380px;height:520px"></svg>
+        <div class="ctrl"><button class="tb r" id="simPlay">▶ 播放</button><label><input type="range" id="tt" min="0" max="90" value="45" step="1" style="width:160px"><output id="tto">45 min</output></label></div></div>
+      <div><svg id="simChart" viewBox="0 0 1100 380" style="width:100%;height:470px"></svg>
+        <div class="legend" style="margin:2px 0 10px"><span><i style="background:#B7791F"></i>5 cm</span><span><i style="background:#2F6E8E"></i>15 cm</span><span><i style="background:#3F7A3A"></i>25 cm</span><span><i style="background:#cdc4ad;height:12px"></i>供水 0–60 min</span><span><i style="border-top:2px dashed #4a463e;background:none"></i>到達時間</span></div>
+        <div id="simStats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px"></div></div>
+    </div>
+  </div>
+  <div class="src">分層 Green–Ampt 簡化教學模型；正式研究以 HYDRUS-1D 對照</div>
+</section>
+
+<!-- ============ 20 FEATURES ============ -->
+<section class="slide" data-title="三個事件反應特徵" data-fx="feat" data-steps="3">
+  <div class="hd"><span class="sec">SHEET 20 · 事件反應特徵</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <h2 class="ttl rv">從曲線萃取三個特徵</h2>
+  <div class="area" style="display:grid;grid-template-columns:1.45fr 1fr;gap:40px">
+    <div class="rv" style="--d:.1"><div class="ctrl" id="featTabs"><button class="tb on" data-k="1">① 到達時間差 Δt</button><button class="tb" data-k="2">② 變化幅度 Δθmax</button><button class="tb" data-k="3">③ 恢復速率 τ</button></div>
+      <svg id="featChart" viewBox="0 0 1100 560" style="width:100%;height:600px;margin-top:6px"></svg></div>
+    <div class="rv" style="--d:.2">
+      <div id="featTxt" style="min-height:330px"></div>
+      <div class="f" data-s="3" style="margin-top:20px"><span class="cap r">比較架構</span>
+        <div style="display:flex;align-items:center;gap:14px;font:700 28px var(--serif);margin-top:8px"><span class="badge" style="font-size:24px">M0 靜態讀值</span>→<span class="badge" style="font-size:24px;border-color:var(--red);color:var(--red)">M1 ＋事件特徵</span>→<span class="badge" style="font-size:24px">M2 ＋外部圖資</span></div>
+        <div class="lab" style="font-size:22px;margin-top:10px">同一保留測試集評估；判層與材料分類分開評分</div></div>
+    </div>
+  </div>
+  <div class="src">示意曲線，非資料；特徵定義於正式試驗前鎖定</div>
+</section>
+
+<!-- ============ 21 DETECT ============ -->
+<section class="slide" data-title="感測器最後能偵測什麼" data-fx="det" data-steps="7">
+  <div class="hd"><span class="sec">SHEET 21 · 可偵測項目</span><span>PART III 深度、範圍與事件特徵</span></div>
+  <h2 class="ttl rv">感測器最後能偵測什麼？從哪個數據看出來？</h2>
+  <div class="area" style="display:grid;grid-template-columns:640px 1fr;gap:44px">
+    <div id="detList" class="rv" style="--d:.1"></div>
+    <div class="rv" style="--d:.2">
+      <div id="detChain"></div>
+      <svg id="detChart" viewBox="0 0 1092 420" style="width:1092px;height:420px;margin-top:18px"></svg>
+      <div class="key sm" id="detMsg" style="margin-top:14px"></div>
+    </div>
+  </div>
+  <div class="src">規劃功能，硬體尚未製作；曲線為示意，非資料。鹽分量法參考 METER TEROS 12 手冊；Witkowski &amp; Grobelny (2024) Sensors 24:2969</div>
+</section>
+
+<!-- ============ 22 PART IV ============ -->
+<section class="slide div" data-title="PART IV 實驗設計">
+  <div class="bn">IV</div>
+  <div class="pn rv">PART IV · 23–25</div>
+  <h2 class="rv" style="--d:.1">實驗設計</h2>
+  <div class="chips rv" style="--d:.3"><a data-go="23">23 四道關卡</a><a data-go="24">24 裝填矩陣</a><a data-go="25">25 灌溉控制</a></div>
+  <div class="dband dropin"><div style="background:var(--map2)"></div><div style="background:var(--sand)"></div><div style="background:var(--loam)"></div><div style="background:var(--clay)"></div><div style="background:var(--ink)"></div><i class="seep"></i></div>
+</section>
+
+<!-- ============ 23 PHASES ============ -->
+<section class="slide" data-title="四道關卡驗證流程" data-fx="phases" data-steps="3">
+  <div class="hd"><span class="sec">SHEET 23 · 驗證流程</span><span>PART IV 實驗設計</span></div>
+  <h2 class="ttl rv">四道關卡，每一關都可以失敗</h2>
+  <div class="area">
+    <svg id="phSvg" class="rv" viewBox="0 0 1776 230" style="width:1776px;height:230px"></svg>
+    <div id="phCard" class="box hl rv" style="--d:.2;margin-top:44px;height:440px"></div>
+  </div>
+  <div class="src">依 experimental-design：randomization · replication · blocking</div>
+</section>
+
+<!-- ============ 24 MATRIX ============ -->
+<section class="slide" data-title="Phase 1 裝填矩陣（互動）" data-fx="matrix">
+  <div class="hd"><span class="sec">SHEET 24 · Phase 1 裝填矩陣</span><span>PART IV 實驗設計</span></div>
+  <h2 class="ttl rv">48 次裝填：按一下看隨機化怎麼洗牌</h2>
+  <div class="area" style="display:grid;grid-template-columns:1.55fr 1fr;gap:40px">
+    <div class="rv" style="--d:.1"><div class="ctrl"><button class="tb r" id="shuffle">🔀 隨機排序</button><button class="tb" id="unshuffle">依因子排列</button><span class="legend"><span><span class="sw" style="background:rgba(226,207,152,.95)"></span>材料 A</span><span><span class="sw" style="background:rgba(185,139,78,.95)"></span>材料 B</span><span><span class="sw" style="border:2px dashed #B3261E"></span>第 2 次重裝</span></span></div>
+      <div id="matrix" style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:16px;position:relative"></div></div>
+    <div class="rv" style="--d:.2;display:flex;flex-direction:column;gap:20px">
+      <div style="font:900 60px var(--mono)">2×4×3×2 <span class="red">= 48</span></div>
+      <div class="lab">材料 × 水分 × 電路 × 重裝；電路與日期為區組，日內隨機</div>
+      <div class="key sm">獨立單位是「一次裝填」，不是一筆讀值。</div>
+      <div class="stamp">48 次是探索性規模，不是檢定力估算的確認性樣本數</div></div>
+  </div>
+  <div class="src">planned_runs_48.csv：48 列全部 NOT_RUN；正式排程以固定種子產生並存檔</div>
+</section>
+
+<!-- ============ 25 IRRIGATION ============ -->
+<section class="slide" data-title="應用驗證：灌溉控制 C0/C1/C2" data-fx="irr">
+  <div class="hd"><span class="sec">SHEET 25 · 應用驗證</span><span>PART IV 實驗設計</span></div>
+  <h2 class="ttl rv">深層資訊能不能讓灌溉更省？三組只差「深層規則」</h2>
+  <div class="area">
+    <div class="ctrl rv" id="irrBtns"><button class="tb on" data-c="0">C0 只看淺層</button><button class="tb" data-c="1">C1 ＋深層含水限制</button><button class="tb" data-c="2">C2 ＋深層上升趨勢</button>
+      <label style="margin-left:30px"><input type="checkbox" id="irrWet"> 深層已濕</label><label><input type="checkbox" id="irrUp"> 深層正在上升</label></div>
+    <svg id="irrSvg" class="rv" viewBox="0 0 1776 470" style="--d:.15;width:1776px;height:470px;margin-top:14px"></svg>
+    <div class="key sm rv" id="irrMsg" style="--d:.25;margin-top:6px"></div>
+    <div class="lab rv" style="--d:.3;margin-top:12px;font-size:22px">三組相同：淺層需求與遲滯、脈衝劑量、最大開泵時間、停水等待與回讀　｜　報告：灌溉 I、外部供水 P、逕流 R、底排 D、淺層不足時間</div>
+  </div>
+  <div class="src">C0_C1_C2 控制規格 S-control-0.2；狀態流程示意，非試驗結果</div>
+</section>
+
+<!-- ============ 26 PART V ============ -->
+<section class="slide div" data-title="PART V 研究目的與文獻">
+  <div class="bn">V</div>
+  <div class="pn rv">PART V · 27–30</div>
+  <h2 class="rv" style="--d:.1">研究目的<br>與文獻</h2>
+  <div class="chips rv" style="--d:.3"><a data-go="27">27 研究的目的</a><a data-go="28">28 定位矩陣</a><a data-go="29">29 必讀文獻</a><a data-go="30">30 延伸文獻</a></div>
+  <div class="dband dropin"><div style="background:var(--water)"></div><div style="background:var(--sand)"></div><div style="background:var(--loam)"></div><div style="background:var(--clay)"></div><i class="seep"></i></div>
+</section>
+
+<!-- ============ 27 LITERATURE ============ -->
+<section class="slide" data-title="研究的目的" data-fx="lit" data-steps="3">
+  <div class="hd"><span class="sec">SHEET 27 · 研究的目的</span><span>PART V 研究目的與文獻</span></div>
+  <h2 class="ttl rv">研究的目的</h2>
+  <div class="area" style="display:grid;grid-template-columns:1fr 1fr;gap:40px">
+    <svg id="litSvg" class="rv" viewBox="0 0 880 760" style="width:880px;height:760px"></svg>
+    <div class="rv" style="--d:.2" id="litCard"></div>
+  </div>
+  <div class="src">依 literature-review：主題式綜整而非逐篇摘要</div>
+</section>
+
+<!-- ============ 28 POSITION MATRIX ============ -->
+<section class="slide" data-title="研究定位矩陣">
+  <div class="hd"><span class="sec">SHEET 28 · 研究定位矩陣</span><span>PART V 研究目的與文獻</span></div>
+  <h2 class="ttl rv">同一張表上比：我們打算同時補齊哪幾格</h2>
+  <div class="area">
+    <table class="rv" style="text-align:center;font-size:28px" id="posTbl">
+      <tr><th style="text-align:left;width:30%;font-size:21px">研究類型</th><th style="text-align:center;font-size:21px">多深度</th><th style="text-align:center;font-size:21px">低成本</th><th style="text-align:center;font-size:21px">事件特徵</th><th style="text-align:center;font-size:21px">層界辨識</th><th style="text-align:center;font-size:21px">已知真值盲測</th></tr>
+    </table>
+    <p class="lab rv" style="--d:1;margin-top:16px;font-size:22px">● 主要內容　◐ 部分涉及　○ 未涉及　— 不適用。本研究欄是「計畫要做」，不是已完成。</p>
+  </div>
+  <div class="src">依初步檢索整理，非系統性回顧；檢索日期 2026-12-05；需正式專利檢索補足</div>
+</section>
+
+<!-- ============ 29 REFS MUST ============ -->
+<section class="slide" data-title="必讀文獻">
+  <div class="hd"><span class="sec">SHEET 29 · 必讀文獻</span><span>PART V 研究目的與文獻</span></div>
+  <h2 class="ttl rv">必讀文獻（依閱讀順序）</h2>
+  <div class="area rv" id="refMust" style="--d:.1"></div>
+  <div class="src">書目已以出版社或資料庫頁面核對；部分僅讀摘要，引用前請以全文確認</div>
+</section>
+
+<!-- ============ 30 REFS EXT ============ -->
+<section class="slide" data-title="延伸文獻與資料來源">
+  <div class="hd"><span class="sec">SHEET 30 · 延伸文獻與資料來源</span><span>PART V 研究目的與文獻</span></div>
+  <h2 class="ttl rv">延伸文獻與資料來源</h2>
+  <div class="area rv" style="--d:.1"><div id="refExt"></div>
+    <p class="lab" style="margin-top:20px;font-size:21px">報告結構參考開源 Scientific Agent Skills（K-Dense, MIT）：scientific-slides、literature-review、experimental-design、scientific-critical-thinking。</p></div>
+  <div class="src">完</div>
+</section>
+
+<!-- ============ 31 CLOSING ============ -->
+<section class="slide" data-title="結語" data-fx="end">
+  <svg id="endSvg" viewBox="0 0 1920 1080" style="position:absolute;inset:0;width:1920px;height:1080px">
+    <rect x="56" y="720" width="1808" height="100" fill="url(#pLoam)"/><rect x="56" y="820" width="1808" height="100" fill="url(#pClay)"/><rect x="56" y="920" width="1808" height="104" fill="url(#pSand)"/>
+    <g stroke="#2b2824" stroke-width="2"><line x1="56" y1="720" x2="1864" y2="720"/><line x1="56" y1="820" x2="1864" y2="820"/><line x1="56" y1="920" x2="1864" y2="920"/></g>
+    <rect id="endWet" x="56" y="720" width="1808" height="0" fill="url(#pWet)"/>
+    <g id="endDrops"></g></svg>
+  <div class="rv m" style="position:absolute;left:120px;top:160px;font-size:22px;letter-spacing:.16em;color:var(--red)">END OF SHEETS</div>
+  <h2 class="rv" style="--d:.1;position:absolute;left:116px;top:210px;font:900 96px/1.3 var(--serif)">先證明訊號，<br>再談分層。</h2>
+</section>
+
+</main>
+</div>
+
+<div id="prog" class="chrome-out"></div>
+<div id="stepdots" class="chrome-out"></div>
+<div id="counter" class="chrome-out" title="開啟索引 (G)">01</div>
+<div id="idx" class="chrome-out"><h5>SHEET INDEX · 點選跳頁（Esc 關閉）</h5><ol id="idxList"></ol></div>
+<style>@keyframes pulse2{0%,100%{box-shadow:7px 7px 0 var(--hair)}50%{box-shadow:0 0 0 10px rgba(179,38,30,.15)}}</style>
+
+<script>
+/* ===========================================
+   HELPERS
+   =========================================== */
+const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
+const NS='http://www.w3.org/2000/svg';
+function el(tag,a,p,t){const n=document.createElementNS(NS,tag);for(const k in a)n.setAttribute(k,a[k]);if(t!=null)n.textContent=t;if(p)p.appendChild(n);return n}
+const P={grid:'#cdc4ad',mut:'#4a463e',ink:'#1D1B17',red:'#B3261E',water:'#2F6E8E',ochre:'#B7791F',green:'#3F7A3A',clay:'#9C4A2F',loam:'#B98B4E',sand:'#E2CF98'};
+function axes(s,x0,y0,w,h,xt,yt,xl,yl,fs=20){
+  yt.forEach(([v,y])=>{el('line',{x1:x0,x2:x0+w,y1:y,y2:y,stroke:P.grid},s);el('text',{x:x0-10,y:y+6,'text-anchor':'end','font-size':fs,fill:P.mut,'font-family':'IBM Plex Mono'},s,v)});
+  xt.forEach(([v,x])=>{el('line',{x1:x,x2:x,y1:y0+h,y2:y0+h+7,stroke:P.ink},s);el('text',{x,y:y0+h+28,'text-anchor':'middle','font-size':fs,fill:P.mut,'font-family':'IBM Plex Mono'},s,v)});
+  el('line',{x1:x0,x2:x0+w,y1:y0+h,y2:y0+h,stroke:P.ink,'stroke-width':2},s);el('line',{x1:x0,x2:x0,y1:y0,y2:y0+h,stroke:P.ink,'stroke-width':2},s);
+  if(xl)el('text',{x:x0+w/2,y:y0+h+56,'text-anchor':'middle','font-size':fs+2,fill:P.mut},s,xl);
+  if(yl)el('text',{x:18,y:y0+h/2,'text-anchor':'middle','font-size':fs+2,fill:P.mut,transform:`rotate(-90 18 ${y0+h/2})`},s,yl);
+}
+function countUp(node,to,dec,dur,suffix=''){const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);node.textContent=(to*e).toFixed(dec)+suffix;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+const FX={};
+
+/* ===========================================
+   DECK CONTROLLER — slides + in-slide build steps
+   → / Space: next step, then next slide.  ←: previous step / slide.
+   =========================================== */
+class Deck{
+  constructor(){this.slides=$$('.slide');this.stage=$('#deckStage');this.i=-1;this.step=0;this.lock=false;
+    this.scale();addEventListener('resize',()=>this.scale());this.keys();this.wheel();this.touch();this.index();
+    $$('[data-go]').forEach(a=>a.addEventListener('click',()=>this.go(+a.dataset.go-1,0)));
+    const h=parseInt(location.hash.replace('#',''),10);this.go(isNaN(h)?0:h-1,0)}
+  scale(){const f=Math.min(innerWidth/1920,innerHeight/1080);this.f=f;this.stage.style.transform=`translate(${(innerWidth-1920*f)/2}px,${(innerHeight-1080*f)/2}px) scale(${f})`}
+  cur(){return this.slides[this.i]}
+  maxStep(s){return +(s.dataset.steps||0)||Math.max(0,...$$('[data-s]',s).map(e=>+e.dataset.s))}
+  formFocus(t){return t&&(/INPUT|SELECT|TEXTAREA/.test(t.tagName)||t.isContentEditable)}
+  idxOpen(){return $('#idx').classList.contains('open')}
+  next(){const s=this.cur();if(this.step<this.maxStep(s))this.setStep(this.step+1);else this.go(this.i+1,0)}
+  prev(){if(this.step>0)this.setStep(this.step-1);else if(this.i>0)this.go(this.i-1,'max')}
+  setStep(n){const s=this.cur();this.step=n;$$('[data-s]',s).forEach(e=>e.classList.toggle('on',+e.dataset.s<=n));const fx=FX[s.dataset.fx];if(fx&&fx.step)fx.step(s,n);
+    const m=this.maxStep(s),d=$('#stepdots');d.innerHTML='';for(let k=1;k<=m;k++){const i=document.createElement('i');if(k<=n)i.className='on';d.appendChild(i)}}
+  go(n,st){n=Math.max(0,Math.min(n,this.slides.length-1));if(n===this.i&&st!=='max'){return}
+    const old=this.cur();if(old){const fo=FX[old.dataset.fx];if(fo&&fo.leave)fo.leave(old)}
+    this.i=n;this.slides.forEach((s,k)=>{s.classList.toggle('active',k===n);s.classList.toggle('visible',k===n)});
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    const s=this.cur(),fx=FX[s.dataset.fx];if(fx&&fx.enter)fx.enter(s);
+    this.setStep(st==='max'?this.maxStep(s):0);
+    const N=this.slides.length;$('#counter').textContent=String(n+1).padStart(2,'0')+' / '+N;$('#prog').style.width=((n+1)/N*100)+'%';history.replaceState(null,'','#'+(n+1))}
+  keys(){addEventListener('keydown',e=>{
+    if(this.idxOpen()){if(e.key==='Escape'||e.key==='g'||e.key==='G')this.toggleIdx();return}
+    if(this.formFocus(e.target)&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();this.next()}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();this.prev()}
+    else if(e.key==='Home')this.go(0,0);else if(e.key==='End')this.go(this.slides.length-1,0);
+    else if(e.key==='g'||e.key==='G')this.toggleIdx()})}
+  wheel(){addEventListener('wheel',e=>{if(this.idxOpen())return;if(this.lock||Math.abs(e.deltaY)<30)return;this.lock=true;e.deltaY>0?this.next():this.prev();setTimeout(()=>this.lock=false,650)},{passive:true})}
+  touch(){let x=0,y=0;addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});addEventListener('touchend',e=>{if(e.target.closest('input,select'))return;const d=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(d)>60&&Math.abs(d)>Math.abs(dy))d<0?this.next():this.prev()},{passive:true})}
+  index(){const l=$('#idxList');this.slides.forEach((s,k)=>{const li=document.createElement('li'),a=document.createElement('a');a.href='#';a.textContent=s.dataset.title;a.onclick=ev=>{ev.preventDefault();this.toggleIdx();this.go(k,0)};li.appendChild(a);l.appendChild(li)});$('#counter').onclick=()=>this.toggleIdx()}
+  toggleIdx(){$('#idx').classList.toggle('open')}
+}
+
+/* ===========================================
+   01 COVER — rain, wetting front through three layers, sensors light up
+   =========================================== */
+FX.cover={init(s){const g=$('#cvDrops',s);this.d=[];for(let i=0;i<18;i++){const c=el('line',{stroke:P.water,'stroke-width':4,'stroke-linecap':'round'},g);this.d.push({c,x:95+Math.random()*200,y:-Math.random()*120,v:260+Math.random()*160})}
+  this.z=0;this.hold=0;this.wet=$('#cvWet',s);this.fr=$('#cvFront',s);this.sn=$$('#cvSens rect',s)},
+  tick(s,dt){for(const d of this.d){d.y+=d.v*dt;if(d.y>80){d.y=-20-Math.random()*80;d.x=95+Math.random()*200}d.c.setAttribute('x1',d.x);d.c.setAttribute('x2',d.x-3);d.c.setAttribute('y1',d.y);d.c.setAttribute('y2',d.y+14)}
+    if(this.hold>0){this.hold-=dt;this.wet.setAttribute('opacity',Math.max(0,this.hold/2.2));if(this.hold<=0){this.z=0;this.wet.setAttribute('opacity',1)}}
+    else{const y=90+this.z,sp=y<340?75:y<590?26:170;this.z=Math.min(750,this.z+sp*dt);if(this.z>=750)this.hold=2.2}
+    this.wet.setAttribute('height',this.z);this.fr.setAttribute('y1',90+this.z);this.fr.setAttribute('y2',90+this.z);this.fr.setAttribute('opacity',this.hold>0?0:1);
+    this.sn.forEach((r,i)=>{const on=this.z>=[125,375,625][i]&&this.hold<=0||this.hold>0;r.setAttribute('fill',on?'#e8392c':'#7a2a22')})}};
+
+/* ===========================================
+   05 RQ flip cards — click or step
+   =========================================== */
+FX.rq={init(s){$$('.flip',s).forEach(c=>c.addEventListener('click',()=>c.classList.toggle('open')))},
+  step(s,n){$$('.flip',s).forEach((c,i)=>c.classList.toggle('open',i<n))}};
+
+/* ===========================================
+   07 SOIL PHASES — pour water into pores + weighing calculator
+   =========================================== */
+FX.phase={init(s){this.svg=$('#phBar',s);this.bub=[];const w=$('#phW',s);w.addEventListener('input',()=>this.draw());this.draw();
+  const T=[['質地 texture','砂 2–0.05 mm、坋 0.05–0.002 mm、黏粒 <0.002 mm 的比例（USDA）。','本研究：粒徑分析確認；分析前只稱「材料 A／B」。'],
+   ['構造 structure','顆粒聚成團粒、塊狀、片狀的方式，決定大孔隙。','本研究：過篩重填，刻意消除構造 → P4 必須用原狀土外部驗證。'],
+   ['層次 horizon','垂直方向性質不同的層（O、A、B、C 或沉積層）。','本研究：分層裝填，人工製造已知層界作為真值。']];
+  $$('.term',s).forEach(b=>b.onclick=()=>{$$('.term',s).forEach(x=>x.classList.remove('on'));b.classList.add('on');const t=T[+b.dataset.t];$('#termTxt').innerHTML=`<b>${t[0]}</b>：${t[1]}<br><span class="red">${t[2]}</span>`});
+  calc('mw','md','vv','o_w','o_rb','o_th')},
+  draw(){const w=+$('#phW').value,s=this.svg;s.innerHTML='';const X=v=>v*10.4;
+    const seg=[['礦物 45%',0,45,'url(#pLoam)',P.ink],['有機質 5%',45,5,'#4d3b28','#F2EEE2'],[`水 ${w}%`,50,w,'#2F6E8E','#fff'],[`空氣 ${50-w}%`,50+w,50-w,'#fbfaf6',P.ink]];
+    seg.forEach(([l,a,b,f,tc],i)=>{if(b<=0)return;el('rect',{x:X(a),y:60,width:X(b),height:220,fill:f,stroke:P.ink,'stroke-width':2},s);el('text',{x:X(a+b/2),y:i===1?40:i===0?40:40,'text-anchor':'middle','font-size':i===1?20:24,fill:P.ink,'font-weight':600},s,b>=3||i===1?l:'')});
+    if(w>0)for(let k=0;k<Math.min(10,w/2);k++)el('circle',{cx:X(50)+Math.random()*X(w),cy:80+Math.random()*180,r:3+Math.random()*3,fill:'#cfe3ee',opacity:.7},s);
+    if(50-w>0)for(let k=0;k<Math.min(14,(50-w)/2);k++){const c=el('circle',{cx:X(50+w)+10+Math.random()*(X(50-w)-20),cy:90+Math.random()*80,r:4+Math.random()*7,fill:'none',stroke:'#7a7466','stroke-width':1.5},s);c.innerHTML=`<animate attributeName="cy" values="270;70" dur="${2+Math.random()*2}s" repeatCount="indefinite"/>`}
+    $('#phTh').textContent=(w/100).toFixed(2);$('#phMsg').innerHTML=`孔隙 50% 中，水佔 <b class="blu">${w}%</b>、空氣佔 <b>${50-w}%</b>${w===50?'：飽和':''}`}};
+function calc(a,b,c,ow,orb,oth){const A=$('#'+a),B=$('#'+b),C=$('#'+c);const f=()=>{const mw=+A.value,md=+B.value,v=+C.value,ok=md>0&&v>0&&mw>=md;
+  if(ow)$('#'+ow).textContent=ok?((mw-md)/md).toFixed(3):'—';if(orb)$('#'+orb).textContent=ok?(md/v).toFixed(2):'—';$('#'+oth).textContent=ok?((mw-md)/v).toFixed(3):'—'};[A,B,C].forEach(i=>i.addEventListener('input',f));f()}
+
+/* ===========================================
+   08 WATER PHYSICS — illustrative 1-D bucket model (two interface types)
+   =========================================== */
+const MW={L:{n:'壤土',tr:.078,ts:.43,k:1,ti:.16,c:[185,139,78]},C:{n:'黏壤土',tr:.095,ts:.41,k:.15,ti:.2,c:[156,74,47]},S:{n:'砂土',tr:.045,ts:.43,k:12,ti:.06,c:[226,207,152]}};
+FX.w9={N:60,init(s){this.col=$('#w9Col',s).getContext('2d');this.ch=$('#w9Chart',s).getContext('2d');this.mode='perch';
+  $$('[data-m]',s).forEach(b=>b.onclick=()=>{$$('[data-m]',s).forEach(x=>x.classList.remove('on'));b.classList.add('on');this.mode=b.dataset.m;this.reset()});
+  $('#w9Go',s).onclick=()=>this.reset();$('#w9Fx',s).onclick=()=>{const f=$('#w9Formula');f.style.display=f.style.display==='none'?'block':'none'};this.reset()},
+  enter(){this.reset()},
+  reset(){const up=this.mode==='perch'?MW.L:MW.C,lo=this.mode==='perch'?MW.C:MW.S;this.up=up;this.lo=lo;this.c=Array.from({length:this.N},(_,i)=>{const m=i<30?up:lo;return{m,th:m.ti}});this.t=0;this.hist=[];
+    $('#w9Msg').innerHTML=this.mode==='perch'?'阻水：水卡在介面上方 → <b>上層很快飽和並長時間維持，下層延遲、緩慢上升</b>':'毛細屏障：細土把水吸住 → <b>上層先接近飽和，下層延遲後陡升</b>'},
+  sim(dt){const c=this.c,N=this.N,rainOn=this.t<14;if(rainOn){const a=c[0];a.th=Math.min(a.m.ts,a.th+0.9*dt)}
+    for(let i=N-1;i>=0;i--){const a=c[i],Se=Math.max(0,(a.th-a.m.tr)/(a.m.ts-a.m.tr));let q;
+      if(i===N-1){q=Math.min(a.m.k,1)*0.08*Math.pow(Se,4)*dt;a.th-=Math.min(q,a.th-a.m.tr);continue}
+      const b=c[i+1];if(a.m!==b.m&&a.m===MW.C&&b.m===MW.S){q=Se>0.85?3*(Se-0.85)/0.15*dt:0}
+      else{const k=Math.min(a.m.k,b.m.k);q=k*2.2*Math.pow(Se,3)*dt}
+      q=Math.min(q,a.th-a.m.tr,b.m.ts-b.th);if(q>0){a.th-=q;b.th+=q}}
+    this.t+=dt},
+  tick(s,dt){if(this.t<45){for(let k=0;k<20;k++)this.sim(dt*1.4/20);this.hist.push([this.t,this.c[15].th,this.c[45].th])}this.draw()},
+  draw(){const g=this.col,c=this.c;g.clearRect(0,0,330,600);const cy=40,ch=520,hh=ch/this.N;
+    c.forEach((x,i)=>{const Se=(x.th-x.m.tr)/(x.m.ts-x.m.tr),[r,gg,b]=x.m.c,k=Math.max(0,Math.min(1,Se))*.85;g.fillStyle=`rgb(${r*(1-k)+47*k|0},${gg*(1-k)+110*k|0},${b*(1-k)+142*k|0})`;g.fillRect(60,cy+i*hh,200,hh+.5)});
+    g.strokeStyle='#1D1B17';g.lineWidth=2.5;g.strokeRect(60,cy,200,ch);g.beginPath();g.moveTo(40,cy+ch/2);g.lineTo(280,cy+ch/2);g.strokeStyle='#B3261E';g.setLineDash([8,6]);g.stroke();g.setLineDash([]);
+    g.fillStyle='#fbfaf6';g.fillRect(150,cy-20,20,ch+30);g.strokeStyle='#1D1B17';g.lineWidth=1.5;g.strokeRect(150,cy-20,20,ch+30);
+    [[15,'#B7791F'],[45,'#2F6E8E']].forEach(([i,col])=>{g.fillStyle=col;g.fillRect(144,cy+i*hh-12,32,24)});
+    g.font='600 20px IBM Plex Sans Condensed, sans-serif';g.fillStyle='#1D1B17';g.fillText(this.up.n,64,cy+26);g.fillText(this.lo.n,64,cy+ch/2+26);
+    if(this.t<14){g.fillStyle='#2F6E8E';for(let k=0;k<8;k++){const x=70+((k*53+this.t*400)%180),y=(this.t*600+k*37)%34;g.fillRect(x,y,3,12)}}
+    const h=this.ch;h.clearRect(0,0,1300,470);const x0=90,y0=20,W=1180,H=380,X=t=>x0+t/45*W,Y=v=>y0+H-(v-0.04)/(0.42)*H;
+    h.fillStyle='rgba(205,196,173,.4)';h.fillRect(X(0),y0,X(14)-X(0),H);h.strokeStyle='#cdc4ad';h.lineWidth=1;h.font='18px IBM Plex Mono, monospace';h.fillStyle='#4a463e';
+    [.1,.2,.3,.4].forEach(v=>{h.beginPath();h.moveTo(x0,Y(v));h.lineTo(x0+W,Y(v));h.stroke();h.fillText(v.toFixed(1),x0-46,Y(v)+6)});
+    h.strokeStyle='#1D1B17';h.lineWidth=2;h.beginPath();h.moveTo(x0,y0);h.lineTo(x0,y0+H);h.lineTo(x0+W,y0+H);h.stroke();h.fillText('時間 →',x0+W-80,y0+H+30);h.save();h.translate(24,y0+H/2);h.rotate(-Math.PI/2);h.fillText('讀值 θ',-30,0);h.restore();
+    [[1,'#B7791F'],[2,'#2F6E8E']].forEach(([j,col])=>{h.strokeStyle=col;h.lineWidth=5;h.beginPath();this.hist.forEach((p,k)=>{k?h.lineTo(X(p[0]),Y(p[j])):h.moveTo(X(p[0]),Y(p[j]))});h.stroke()})}};
+
+/* ===========================================
+   09 VAN GENUCHTEN — drag suction, read θ for three soils; Ks log bars
+   =========================================== */
+const VG=[['壤土',.078,.43,3.6,1.56,24.96,P.ochre,'url(#pLoam)'],['黏壤土',.095,.41,1.9,1.31,6.24,P.clay,'url(#pClay)'],['砂土',.045,.43,14.5,2.68,712.8,'#a8893a','url(#pSand)']];
+const vgTh=(p,h)=>p[1]+(p[2]-p[1])/Math.pow(1+Math.pow(p[3]*h,p[4]),1-1/p[4]);
+FX.vg={init(s){const c=$('#vgChart',s),x0=90,y0=20,w=870,h=440;this.X=l=>x0+(l+2)/4*w;this.Y=t=>y0+h-t/0.45*h;
+  axes(c,x0,y0,w,h,[-2,-1,0,1,2].map(v=>[['0.01','0.1','1','10','100'][v+2]+' m',this.X(v)]),[0,.1,.2,.3,.4].map(v=>[v.toFixed(1),this.Y(v)]),'吸力 |h|（對數）','θ (m³/m³)');
+  VG.forEach(p=>{let d='';for(let l=-2;l<=2;l+=.02)d+=(d?'L':'M')+this.X(l).toFixed(1)+' '+this.Y(vgTh(p,Math.pow(10,l))).toFixed(1);el('path',{d,fill:'none',stroke:p[6],'stroke-width':5,class:'draw'},c)});
+  this.line=el('line',{y1:y0,y2:y0+h,stroke:P.red,'stroke-width':2.5,'stroke-dasharray':'6 5'},c);this.dots=VG.map(p=>el('circle',{r:9,fill:p[6],stroke:P.ink,'stroke-width':2},c));
+  $('#vgRead',s).innerHTML=VG.map((p,i)=>`<div class="box" style="padding:14px 18px"><div class="slbl" style="margin:0 0 4px"><span class="sw" style="background:${p[6]}"></span>${p[0]}</div><div class="stat" id="vgR${i}" style="font-size:40px;color:${p[6]}">–</div></div>`).join('');
+  $('#ksBars',s).innerHTML=VG.map((p,i)=>`<div style="display:flex;align-items:center;gap:14px;margin:12px 0"><span style="width:90px;font:600 24px var(--serif)">${p[0]}</span><div style="flex:1;height:40px;border:2px solid #1D1B17;background:#fbfaf6"><div class="ksb" data-w="${Math.log10(p[5])/3*100}" style="height:100%;width:0;background:${p[7]};transition:width 1.6s var(--ease) ${.2+i*.2}s"></div></div><span class="m" style="width:110px;font-size:24px;font-weight:600">${p[5]}</span></div>`).join('')+'<div class="m" style="display:flex;justify-content:space-between;margin-left:104px;margin-right:124px;font-size:18px;color:#7a7466"><span>1</span><span>10</span><span>100</span><span>1000</span></div>';
+  $('#vgH',s).addEventListener('input',()=>this.upd());this.upd()},
+  enter(s){$$('.ksb',s).forEach(b=>b.style.width=0);$$('#vgChart .draw',s).forEach(p=>p.classList.remove('on'));requestAnimationFrame(()=>requestAnimationFrame(()=>{$$('.ksb',s).forEach(b=>b.style.width=b.dataset.w+'%');$$('#vgChart .draw',s).forEach(p=>p.classList.add('on'))}))},
+  upd(){const l=+$('#vgH').value,h=Math.pow(10,l);$('#vgHo').textContent=(h<1?h.toFixed(2):h<10?h.toFixed(1):h.toFixed(0))+' m';const x=this.X(l);this.line.setAttribute('x1',x);this.line.setAttribute('x2',x);
+    VG.forEach((p,i)=>{const t=vgTh(p,h);this.dots[i].setAttribute('cx',x);this.dots[i].setAttribute('cy',this.Y(t));$('#vgR'+i).textContent=t.toFixed(3)})}};
+
+/* ===========================================
+   10 MATERIALS — three stage panes
+   =========================================== */
+FX.mat={init(s){$$('#matTabs .tb',s).forEach(b=>b.onclick=()=>this.show(s,+b.dataset.p));
+  const g=$('#matCols',s);const C=[['標準三層',['url(#pLoam)','url(#pClay)','url(#pSand)'],''],['均質 A',['url(#pSand)'],'無層界對照'],['均質 B',['url(#pLoam)'],'無層界對照'],['A 上 B 下',['url(#pSand)','url(#pLoam)'],''],['B 上 A 下',['url(#pLoam)','url(#pSand)'],''],['假層界',['url(#pLoam)','url(#pLoam)'],'測誤報'],['薄層',['url(#pSand)'],'測漏檢']];
+  C.forEach(([n,ls,tag],i)=>{const x=40+i*245,gg=el('g',{class:'pop',style:`--d:${.1+i*.12};transform-origin:${x+75}px 300px`},g);const H=380/ls.length;ls.forEach((f,j)=>el('rect',{x,y:60+j*H,width:150,height:H,fill:f,stroke:P.ink,'stroke-width':2.5},gg));
+    if(n==='假層界')el('rect',{x,y:60,width:150,height:190,fill:'url(#pWet)'},gg);if(n==='薄層'){el('rect',{x,y:232,width:150,height:20,fill:'url(#pClay)',stroke:P.ink},gg)}
+    el('rect',{x:x+66,y:40,width:18,height:420,rx:9,fill:'#fbfaf6',stroke:P.ink,'stroke-width':1.5},gg);[0,1,2].forEach(k=>el('rect',{x:x+61,y:60+63+k*127-10,width:28,height:20,fill:P.red},gg));
+    el('text',{x:x+75,y:500,'text-anchor':'middle','font-size':26,'font-weight':700,fill:P.ink},gg,n);if(tag)el('text',{x:x+75,y:536,'text-anchor':'middle','font-size':23,fill:tag.startsWith('測')?P.red:P.mut,'font-weight':600},gg,tag)});
+  el('text',{x:888,y:590,'text-anchor':'middle','font-size':24,fill:P.mut},g,'土槽 0.60 × 0.25 × 0.30 m；配置由他人保管，分析者不看層序');
+  this.k=KF.map(([n,d,lo,hi,msg,amp],i)=>{const c=document.createElement('div');c.className='mk pop';c.style.setProperty('--d',i*.08);
+    c.innerHTML=`<div class="mkh"><b>${n}</b><span>${d}</span></div><svg viewBox="0 0 426 470"></svg><label><i>${lo}</i><input type="range" min="0" max="100" value="0"><i>${hi}</i></label><p>${msg}</p>`;$('#matK',s).appendChild(c);
+    const g=$('svg',c),o={i,g,amp,v:0,man:0,hold:0,h:[],acc:0,inp:$('input',c)};o.inp.oninput=()=>{o.man=o.inp.value/100;o.hold=4};this.scene(o);return o});
+  this.p=0},
+  /* each jar: same water in, one factor changes, the reading below drifts away from the true (dashed) line */
+  scene(o){const g=o.g,i=o.i;const R=(a,b)=>a+Math.random()*(b-a);
+    el('rect',{x:43,y:44,width:340,height:206,fill:i===1||i===2?'#efe6d0':'#f6f1e3',stroke:P.ink,'stroke-width':4},g);
+    if(i===2)o.heat=el('rect',{x:45,y:46,width:336,height:202,fill:'#d9622b',opacity:0},g);
+    const L=[];for(let r=0;r<6;r++)for(let c=0;c<8;c++)L.push([84+c*36+(r%2?14:0),64+r*33]);L.sort(()=>Math.random()-.5);
+    const drops=(n)=>L.slice(0,n).map(([x,y])=>el('circle',{cx:x+17,cy:y+15,r:6,fill:P.water},g));
+    if(i===0){o.gr=L.map(([x,y])=>el('circle',{cx:x,cy:y,r:0,fill:P.loam,stroke:P.ink,'stroke-width':1.5},g));drops(14);o.tamp=el('g',{},g);el('rect',{x:60,y:18,width:306,height:16,fill:P.ink},o.tamp);el('rect',{x:204,y:-6,width:18,height:26,fill:P.ink},o.tamp)}
+    if(i===1){o.leak=[90,147,204].map(y=>el('line',{x1:66,x2:360,y1:y,y2:y,stroke:P.red,class:'flowdash',opacity:.35},g));
+      o.ion=L.slice(0,34).map(([x,y],k)=>{const q=k%2,t=el('g',{},g);el('circle',{r:13,fill:q?P.water:P.red},t);el('text',{y:8,'text-anchor':'middle','font-size':24,'font-weight':700,fill:'#fff'},t,q?'−':'＋');return{t,x,y,q,f:R(0,1)}})}
+    if(i===2){o.mol=L.filter(q=>q[0]<305).slice(0,16).map(([x,y])=>{const t=el('g',{},g);el('circle',{cx:-8,cy:9,r:6,fill:'#fbfaf6',stroke:P.water,'stroke-width':2},t);el('circle',{cx:8,cy:9,r:6,fill:'#fbfaf6',stroke:P.water,'stroke-width':2},t);el('circle',{r:11,fill:P.water},t);return{t,x,y,a:R(0,360),f:R(0,6)}});
+      el('rect',{x:332,y:66,width:20,height:140,rx:10,fill:'#fbfaf6',stroke:P.ink,'stroke-width':3},g);el('circle',{cx:342,cy:214,r:19,fill:P.red,stroke:P.ink,'stroke-width':3},g);o.merc=el('rect',{x:337,width:10,fill:P.red},g);
+      o.sun=el('circle',{r:15,cy:20,stroke:P.ink,'stroke-width':2},g)}
+    if(i===3){o.gr=L.map(([x,y])=>el('circle',{cx:x,cy:y,r:13,fill:P.loam,stroke:P.ink,'stroke-width':1.5},g));o.dr=drops(16)}
+    [46,368].forEach(x=>el('rect',{x,y:56,width:12,height:182,fill:P.red},g));
+    /* reading strip */
+    el('line',{x1:43,x2:383,y1:452,y2:452,stroke:P.ink,'stroke-width':2},g);el('line',{x1:43,x2:43,y1:276,y2:452,stroke:P.ink,'stroke-width':2},g);
+    o.fill=el('path',{fill:P.red,opacity:.14},g);el('line',{x1:43,x2:383,y1:364,y2:364,stroke:P.mut,'stroke-width':3,'stroke-dasharray':'9 7'},g);
+    el('text',{x:52,y:i===3?354:390,'font-size':20,fill:P.mut},g,'真實水分（沒變）');o.line=el('path',{fill:'none',stroke:P.red,'stroke-width':5,'stroke-linejoin':'round'},g);o.dot=el('circle',{r:9,fill:P.red},g);o.lab=el('text',{x:372,'text-anchor':'end','font-size':23,'font-weight':700,fill:P.red},g,'讀值');
+    for(let k=0;k<100;k++)o.h.push(0)},
+  tick(s,dt,T){if(this.p!==2)return;this.k.forEach(o=>{const i=o.i;o.hold=Math.max(0,o.hold-dt);const tg=o.hold>0?o.man:.5-.5*Math.cos(T*.95+i*1.1);o.v+=(tg-o.v)*Math.min(1,dt*6);const v=o.v;if(!o.hold)o.inp.value=v*100;
+    if(i===0){o.gr.forEach((c,k)=>c.setAttribute('r',Math.max(0,Math.min(1,(18+v*30)-k))*15));o.tamp.setAttribute('transform',`translate(0,${-6+Math.abs(Math.sin(T*4))*10})`)}
+    if(i===1){const n=4+v*30;o.ion.forEach((q,k)=>{q.t.setAttribute('opacity',Math.max(0,Math.min(1,n-k)));q.t.setAttribute('transform',`translate(${q.x+(q.q?-1:1)*Math.sin(T*4)*15},${q.y+Math.sin(T*2+q.f*6)*3})`)});o.leak.forEach(l=>l.setAttribute('stroke-width',1+v*11))}
+    if(i===2){const a=1+v*8;o.mol.forEach(m=>m.t.setAttribute('transform',`translate(${m.x+Math.sin(T*17+m.f)*a},${m.y+Math.cos(T*21+m.f*2)*a}) rotate(${m.a+Math.sin(T*9+m.f)*a*7})`));o.heat.setAttribute('opacity',v*.38);const h=20+v*112;o.merc.setAttribute('y',204-h);o.merc.setAttribute('height',h);o.sun.setAttribute('cx',70+v*286);o.sun.setAttribute('fill',v>.5?'#f0b429':'#dfe3e8')}
+    if(i===3){const n=v*26;o.gr.forEach((c,k)=>{const q=Math.max(0,Math.min(1,n-k));c.setAttribute('r',13+q*3);c.setAttribute('fill',q>.5?'#3a2a1c':P.loam);c.setAttribute('stroke',q>.5?P.water:P.ink);c.setAttribute('stroke-width',q>.5?6:1.5)});o.dr.forEach((c,k)=>c.setAttribute('opacity',Math.max(0,Math.min(1,16-v*14-k))))}
+    o.acc+=dt;while(o.acc>.06){o.acc-=.06;o.h.push(i===2?(v-.5)*o.amp:v*o.amp);o.h.shift()}
+    const pt=o.h.map((y,k)=>(43+k*3.2).toFixed(1)+' '+(364-y).toFixed(1));o.line.setAttribute('d','M'+pt.join('L'));o.fill.setAttribute('d',`M43 364L${pt.join('L')}L${(43+99*3.2).toFixed(1)} 364Z`);const y=364-o.h[99];o.dot.setAttribute('cx',43+99*3.2);o.dot.setAttribute('cy',y);o.lab.setAttribute('y',y+(o.h[99]<-4?34:-18))})},
+  show(s,p){this.p=p;$$('#matTabs .tb',s).forEach(b=>b.classList.toggle('on',+b.dataset.p===p));$$('.pane',s).forEach(x=>x.classList.toggle('on',+x.dataset.p===p))},
+  step(s,n){this.show(s,n)}};
+const KF=[['乾容重','同體積、同水量，土塞得更密','鬆','密','空氣變少 → 讀值偏高',38],['鹽分','水量不變，只有鹽變多','淡','鹹','離子帶電流、漏電 → 讀值偏高',70],['溫度','水量不變，日夜變溫','冷','熱','讀值跟著日夜起伏',64],['有機質','水量不變，混入有機質','少','多','套用一般土的公式 → 讀值偏低',-54]];
+
+/* ===========================================
+   12 DIELECTRIC — water dipoles + ε bar + Topp point
+   =========================================== */
+const topp=e=>-0.053+0.0292*e-5.5e-4*e*e+4.3e-6*e*e*e;
+const invTopp=t=>{let a=1,b=60;for(let i=0;i<40;i++){const m=(a+b)/2;topp(m)<t?a=m:b=m}return (a+b)/2};
+FX.diel={init(s){const b=$('#dlBox',s);el('rect',{x:10,y:40,width:800,height:460,fill:'#fbfaf6',stroke:P.ink,'stroke-width':3},b);
+  el('rect',{x:10,y:10,width:800,height:22,fill:'#1D1B17'},b);el('rect',{x:10,y:508,width:800,height:12,fill:'#1D1B17'},b);this.eLab=el('text',{x:410,y:30,'text-anchor':'middle','font-size':18,fill:'#F2EEE2','font-family':'IBM Plex Mono'},b,'電極　＋ ＋ ＋ ＋');
+  this.gr=[];for(let i=0;i<42;i++){const x=40+Math.random()*740,y=70+Math.random()*410,r=14+Math.random()*16;this.gr.push(el('circle',{cx:x,cy:y,r,fill:'url(#pLoam)',stroke:'#7a5a32','stroke-width':1.5},b))}
+  this.mol=[];for(let i=0;i<70;i++){const g=el('g',{},b);el('circle',{cx:0,cy:0,r:9,fill:P.red},g);el('circle',{cx:-10,cy:8,r:5,fill:'#e8e4da',stroke:P.mut},g);el('circle',{cx:10,cy:8,r:5,fill:'#e8e4da',stroke:P.mut},g);this.mol.push({g,x:40+Math.random()*740,y:70+Math.random()*410,ph:Math.random()*6})}
+  const bar=$('#dlBar',s);el('rect',{x:20,y:50,width:780,height:40,fill:'#fbfaf6',stroke:P.ink,'stroke-width':2},bar);this.eb=el('rect',{x:20,y:50,width:0,height:40,fill:'url(#pWet)'},bar);
+  [[1,'空氣 1'],[5,'礦物 3–7'],[80,'水 ≈ 80']].forEach(([v,l])=>{const x=20+Math.log10(v)/Math.log10(80)*780;el('line',{x1:x,x2:x,y1:40,y2:100,stroke:P.ink,'stroke-width':2},bar);el('text',{x:Math.min(x,760),y:30,'text-anchor':v===80?'end':'middle','font-size':21,fill:P.ink,'font-weight':600},bar,l)});
+  this.eTxt=el('text',{x:20,y:124,'font-size':22,'font-family':'IBM Plex Mono',fill:P.red,'font-weight':600},bar,'');
+  const c=$('#dlTopp',s),x0=80,y0=14,w=700,h=320;this.X=e=>x0+(e-1)/39*w;this.Y=t=>y0+h-t/0.6*h;axes(c,x0,y0,w,h,[1,10,20,30,40].map(v=>[v,this.X(v)]),[0,.2,.4,.6].map(v=>[v.toFixed(1),this.Y(v)]),'視介電常數 εa','θ');
+  let d='';for(let e=1;e<=40;e+=.5)d+=(d?'L':'M')+this.X(e).toFixed(1)+' '+this.Y(Math.max(0,topp(e))).toFixed(1);el('path',{d,fill:'none',stroke:P.red,'stroke-width':4},c);
+  this.pt=el('circle',{r:11,fill:P.water,stroke:P.ink,'stroke-width':2},c);this.gx=el('line',{stroke:P.water,'stroke-dasharray':'5 5','stroke-width':2},c);this.gy=el('line',{stroke:P.water,'stroke-dasharray':'5 5','stroke-width':2},c);
+  $('#dlTh',s).addEventListener('input',()=>this.upd());this.upd()},
+  upd(){const t=+$('#dlTh').value;$('#dlTho').textContent=t.toFixed(2);this.n=Math.round(t/0.45*70);const e=invTopp(t);this.eb.setAttribute('width',Math.log10(e)/Math.log10(80)*780);this.eTxt.textContent='整體 εa ≈ '+e.toFixed(1);
+    const x=this.X(e),y=this.Y(t);this.pt.setAttribute('cx',x);this.pt.setAttribute('cy',y);this.gx.setAttribute('x1',x);this.gx.setAttribute('x2',x);this.gx.setAttribute('y1',y);this.gx.setAttribute('y2',334);this.gy.setAttribute('x1',80);this.gy.setAttribute('x2',x);this.gy.setAttribute('y1',y);this.gy.setAttribute('y2',y)},
+  tick(s,dt,T){const sw=Math.sin(T*4);this.eLab.textContent=sw>0?'電極　＋ ＋ ＋ ＋ ＋ ＋':'電極　－ － － － － －';this.mol.forEach((m,i)=>{const on=i<this.n;m.g.setAttribute('opacity',on?1:0);if(!on)return;const a=sw*70+Math.sin(T*2+m.ph)*15;m.g.setAttribute('transform',`translate(${m.x+Math.sin(T+m.ph)*4} ${m.y}) rotate(${a})`)})}};
+
+/* ===========================================
+   13 OSCILLATOR — live square wave + running count
+   =========================================== */
+FX.osc={init(s){this.g=$('#oscWave',s).getContext('2d');['ra','rb','cc'].forEach(id=>$('#'+id,s).addEventListener('input',()=>this.calc()));this.calc();this.ph=0;this.gate=0;this.N=0},
+  calc(){const RA=+$('#ra').value*1e3,RB=+$('#rb').value*1e3,C=+$('#cc').value;$('#cco').textContent=C;if(!(RA>0&&RB>0))return;const f=c=>1/(Math.LN2*(RA+2*RB)*c*1e-12),fmt=x=>x>=1000?(x/1000).toFixed(2)+' kHz':x.toFixed(0)+' Hz';
+    this.f=f(C);$('#f_out').textContent=fmt(this.f);$('#f_sens').textContent=((f(C+10)-f(C))/f(C)*100).toFixed(1)+'%';$('#f_par').textContent=(C/(C+50)*100).toFixed(0)+'%';this.per=Math.max(6,C/100*34)},
+  tick(s,dt){const g=this.g;g.clearRect(0,0,1000,220);this.ph+=dt*120;g.strokeStyle='#cdc4ad';g.lineWidth=1;for(let x=0;x<1000;x+=50){g.beginPath();g.moveTo(x,0);g.lineTo(x,220);g.stroke()}
+    g.strokeStyle='#B3261E';g.lineWidth=4;g.beginPath();const p=this.per;let first=true;for(let x=0;x<=1000;x+=1){const u=((x+this.ph)%p)/p,y=u<.5?50:170;if(first){g.moveTo(x,y);first=false}else g.lineTo(x,y)}g.stroke();
+    g.fillStyle='#1D1B17';g.font='600 18px IBM Plex Mono, monospace';g.fillText('TLC555 輸出（週期示意，C 越大越寬）',14,24);
+    this.gate+=dt;if(this.gate>=1){this.gate=0;this.N=0}this.N=Math.round(this.f*this.gate);$('#f_cnt').textContent=this.N.toLocaleString()}};
+
+/* ===========================================
+   14 INTERFERENCE — toggles distort an illustrative reading
+   =========================================== */
+FX.intf={init(s){this.on={ec:false,par:false,rod:false};$$('.intfb',s).forEach(b=>b.onclick=()=>{this.on[b.dataset.k]=!this.on[b.dataset.k];this.draw(s)});this.draw(s)},
+  step(s,n){this.on={ec:n>=1,par:n>=2,rod:n>=3};this.draw(s)},
+  draw(s){$$('.intfb',s).forEach(b=>{const o=this.on[b.dataset.k];b.style.background=o?'#1D1B17':'';b.style.color=o?'#F2EEE2':'';$$('.lab',b).forEach(l=>l.style.color=o?'#e9a39e':'')});
+    const c=$('#intfChart');c.innerHTML='';const x0=90,y0=20,w=1020,h=380,X=t=>x0+t/90*w,Y=v=>y0+h-(v-.15)/.35*h;axes(c,x0,y0,w,h,[0,30,60,90].map(v=>[v+' min',X(v)]),[.2,.3,.4].map(v=>[v.toFixed(1),Y(v)]),null,'θ');
+    const sig=(t,a,k=.5)=>1/(1+Math.exp(-(t-a)*k)),tr=(t,a)=>.22+.16*sig(t,a);
+    [[12,P.ochre],[34,P.water]].forEach(([a,col],j)=>{let d='',r='';const a2=(this.on.rod&&j===1)?17:a;for(let t=0;t<=90;t+=1){d+=(d?'L':'M')+X(t)+' '+Y(tr(t,a));let v=.22+.16*sig(t,a2);if(this.on.par)v=.22+(v-.22)*.33;if(this.on.ec)v+=.04+t*.0009+Math.sin(t*1.3+j)*.006;r+=(r?'L':'M')+X(t)+' '+Y(v)}
+      el('path',{d,fill:'none',stroke:'#4a463e','stroke-width':2,'stroke-dasharray':'7 6'},c);el('path',{d:r,fill:'none',stroke:col,'stroke-width':5},c)});
+    const M=[];if(this.on.ec)M.push('<b>導電度</b>：kHz 振盪對鹽分敏感 → 讀值偏高、隨時間飄移；P2 必須量化，不行就改高頻');if(this.on.par)M.push('<b>寄生電容</b>：訊號被稀釋到約 1/3 → 比較裸片、包管、壁厚');if(this.on.rod)M.push('<b>沿桿流</b>：15 cm 提早反應，Δt 被壓縮 → 正好扭曲本研究要用的特徵');
+    $('#intfMsg').innerHTML=M.length?M.join('<br>'):'點左邊的干擾，看讀值會被怎麼扭曲。';$('#intfMsg').style.fontSize=M.length>1?'23px':''}};
+
+/* ===========================================
+   15 SENSOR MAP
+   =========================================== */
+const SENS=[
+ {id:'sen',k:'ref',n:'DFRobot SEN0193',x:180,y:460,c:'#7a7466',p:'約 NT$214',pr:'電容，類比電壓',d:'1',rg:'無研究級精度保證，需自行校正',role:'流程基線：先把讀取、紀錄、匯入流程跑通'},
+ {id:'teros',k:'ref',n:'METER TEROS 10',x:180,y:250,c:P.water,p:'US$145（臺灣報價待確認）',pr:'電容，類比輸出 1–2.5 V',d:'1',rg:'原廠描述影響體積約 430 mL；有校正與安裝文件',role:'參考儀器：優先借用，校驗自製電路'},
+ {id:'mine',k:'mine',n:'本研究三區探頭',x:430,y:400,c:P.red,p:'啟動 NT$2,900；三支原型估 NT$13,800',pr:'TLC555 電容→頻率＋ESP32 PCNT',d:'3（50／150／250 mm）',rg:'未知：感測範圍、靈敏度、互擾都要實測',role:'研究對象：可重複的分深度訊號與事件特徵'},
+ {id:'vue',k:'com',n:'Campbell SoilVUE10',x:640,y:130,c:'#4a463e',p:'研究級',pr:'TDR',d:'6（0.5 m）／9（1 m）',rg:'5 cm 手鑽孔安裝；高黏粒或高有機質土建議場址校正',role:'競品基準；「光滑桿造成優先流」是重要警示'},
+ {id:'env',k:'com',n:'Sentek EnviroSCAN',x:900,y:130,c:'#4a463e',p:'研究級（Campbell 頁面標示已停售）',pr:'高頻電容，電場穿過套管',d:'最多 16',rg:'99% 讀值來自管壁外約 10 cm（Campbell 型錄）；主要軸向範圍約 10 cm（Paltineanu & Starr 1997）',role:'深度與範圍設計的主要參考'}];
+FX.sens={init(s){const g=$('#sensMap',s);el('line',{x1:80,y1:560,x2:980,y2:560,stroke:P.ink,'stroke-width':2,'marker-end':'url(#ah)'},g);el('line',{x1:80,y1:560,x2:80,y2:40,stroke:P.ink,'stroke-width':2,'marker-end':'url(#ah)'},g);
+  el('text',{x:960,y:595,'text-anchor':'end','font-size':22,fill:P.mut},g,'深度數 →');el('text',{x:96,y:44,'font-size':22,fill:P.mut},g,'↑ 價格等級');[[180,'1'],[430,'3'],[640,'6–9'],[900,'16']].forEach(([x,l])=>el('text',{x,y:592,'text-anchor':'middle','font-size':22,'font-family':'IBM Plex Mono',fill:P.mut},g,l));
+  this.b={};SENS.forEach((o,i)=>{const gg=el('g',{style:'cursor:pointer;transition:opacity .4s',class:'pop'},g);gg.style.setProperty('--d',.15+i*.12);gg.style.transformOrigin=`${o.x}px ${o.y}px`;const r=o.id==='mine'?66:52;el('circle',{cx:o.x,cy:o.y,r,fill:o.c,opacity:.9,stroke:P.ink,'stroke-width':2.5},gg);
+    if(o.id==='mine')el('circle',{cx:o.x,cy:o.y,r:r+8,fill:'none',stroke:P.red,'stroke-width':3,class:'flowdash'},gg);el('text',{x:o.x,y:o.y+r+32,'text-anchor':'middle','font-size':23,'font-weight':700,fill:P.ink},gg,o.n);gg.onclick=()=>this.card(o);this.b[o.id]={gg,o}});
+  $$('#sensTabs .tb',s).forEach(b=>b.onclick=()=>{$$('#sensTabs .tb',s).forEach(x=>x.classList.remove('on'));b.classList.add('on');const f=b.dataset.f;Object.values(this.b).forEach(({gg,o})=>gg.style.opacity=(f==='all'||o.k===f)?1:.15)});this.card(SENS[2])},
+  card(o){$('#sensCard').innerHTML=`<span class="cap ${o.id==='mine'?'r':''}">${{ref:'參考／對照',mine:'本研究自製',com:'市售多深度'}[o.k]}</span><div style="font:900 40px var(--serif);margin-bottom:14px">${o.n}</div>
+    <table style="font-size:23px"><tr><td style="width:120px;color:#7a7466">原理</td><td>${o.pr}</td></tr><tr><td style="color:#7a7466">深度數</td><td>${o.d}</td></tr><tr><td style="color:#7a7466">範圍依據</td><td>${o.rg}</td></tr><tr><td style="color:#7a7466">價格</td><td>${o.p}</td></tr></table>
+    <div class="key sm" style="margin-top:22px;font-size:27px">${o.role}</div>`}};
+
+/* ===========================================
+   17 DEPTH — axial half-width slider
+   =========================================== */
+FX.depth={init(s){const g=$('#dpCol',s);this.g=g;const Y=z=>40+z*20;
+  [['url(#pLoam)',0],['url(#pClay)',10],['url(#pSand)',20]].forEach(([f,z])=>el('rect',{x:150,y:Y(z),width:300,height:200,fill:f,stroke:P.ink,'stroke-width':2.5},g));
+  this.z=[5,15,25].map(z=>el('rect',{x:200,width:200,fill:P.red,opacity:.22,stroke:P.red,'stroke-width':2},g));
+  el('rect',{x:290,y:20,width:20,height:640,rx:10,fill:'#fbfaf6',stroke:P.ink,'stroke-width':2},g);[5,15,25].forEach(z=>el('rect',{x:284,y:Y(z)-16,width:32,height:32,fill:P.red},g));
+  [0,10,20,30].forEach(z=>el('text',{x:136,y:Y(z)+8,'text-anchor':'end','font-size':22,'font-family':'IBM Plex Mono',fill:P.mut},g,z+(z===30?' cm':'')));[5,15,25].forEach(z=>el('text',{x:470,y:Y(z)+9,'font-size':26,'font-weight':700,fill:P.red},g,z+' cm'));
+  this.warn=[10,20].map(z=>el('line',{x1:150,x2:450,y1:Y(z),y2:Y(z),stroke:P.red,'stroke-width':6,opacity:0},g));this.air=el('text',{x:300,y:30,'text-anchor':'middle','font-size':24,'font-weight':700,fill:P.red,opacity:0},g,'量到空氣！');
+  const t=$('#dpTop',s);el('rect',{x:60,y:60,width:300,height:300,fill:'url(#pLoam)',stroke:P.ink,'stroke-width':3},t);el('circle',{cx:210,cy:210,r:120,fill:P.red,opacity:.2,stroke:P.red,'stroke-width':2,'stroke-dasharray':'8 6'},t);el('circle',{cx:210,cy:210,r:10,fill:P.ink},t);
+  el('text',{x:210,y:40,'text-anchor':'middle','font-size':22,fill:P.mut},t,'俯視：槽寬 25 cm');el('line',{x1:210,y1:210,x2:330,y2:210,stroke:P.red,'stroke-width':3},t);el('text',{x:270,y:200,'text-anchor':'middle','font-size':21,fill:P.red,'font-weight':700},t,'10 cm');el('text',{x:210,y:398,'text-anchor':'middle','font-size':21,fill:P.mut},t,'離側壁 12.5 cm');
+  $('#dpHw',s).addEventListener('input',()=>this.upd());this.upd()},
+  upd(){const hw=+$('#dpHw').value,Y=z=>40+z*20;$('#dpHwo').textContent=hw+' cm';[5,15,25].forEach((z,i)=>{const a=Math.max(-1.5,z-hw);this.z[i].setAttribute('y',Y(a));this.z[i].setAttribute('height',(Math.min(31.5,z+hw)-a)*20)});
+    const cross=hw>5;this.warn.forEach(w=>w.setAttribute('opacity',cross?1:0));this.air.setAttribute('opacity',cross?1:0);
+    $('#dpMsg').innerHTML=hw<5?`半寬 ${hw} cm ＜ 5 cm：<span class="blu">每區主要只看到一層</span>`:hw===5?'半寬 = 5 cm：剛好碰到層界，<span class="red">臨界</span>':`半寬 ${hw} cm ＞ 5 cm：<span class="red">跨層、相鄰測區重疊、最淺測區量到空氣</span>`}};
+
+/* ===========================================
+   18 IDENTIFIABILITY (from index.html) + auto sweep
+   =========================================== */
+const prof=(z,thin)=>thin&&z>=90&&z<=110?0.40:0.20;
+function readAt(c,win,thin){const a=Math.max(0,c-win/2),b=Math.min(350,c+win/2);let s=0,n=0;for(let z=a;z<=b;z+=0.5){s+=prof(z,thin);n++}return s/n}
+function ident(){const thin=$('#thin').checked,win=+$('#win').value,scan=$('#scan').checked;$('#wino').textContent=win+' mm';
+  const s=$('#idChart');s.innerHTML='';const x0=80,y0=10,w=560,h=400,Y=z=>y0+z/350*h,X=t=>x0+(t-0.15)/0.3*w;
+  axes(s,x0,y0,w,h,[.15,.20,.25,.30,.35,.40,.45].map(v=>[v.toFixed(2),X(v)]),[0,50,100,150,200,250,300,350].map(v=>[v,Y(v)]),'含水率 θ','深度 (mm)',17);
+  if(thin)el('rect',{x:X(0.15),y:Y(90),width:X(0.40)-X(0.15),height:Y(110)-Y(90),fill:'url(#pWet)'},s);
+  let d='';for(let z=0;z<=350;z++)d+=(d?'L':'M')+X(prof(z,thin))+' '+Y(z);el('path',{d,fill:'none',stroke:P.water,'stroke-width':3.5},s);
+  const cs=scan?Array.from({length:35},(_,i)=>5+i*10):[50,150,250],base=cs.map(c=>readAt(c,win,false)),rd=cs.map(c=>readAt(c,win,thin));
+  cs.forEach((c,i)=>{el('rect',{x:x0+w+14,y:Y(Math.max(0,c-win/2)),width:16,height:Y(Math.min(350,c+win/2))-Y(Math.max(0,c-win/2)),fill:P.red,opacity:scan?.08:.25},s);el('circle',{cx:X(rd[i]),cy:Y(c),r:scan?4:9,fill:P.red,stroke:P.ink},s)});
+  const diff=rd.some((v,i)=>Math.abs(v-base[i])>0.002),vals=scan?'每 10 mm 掃描 35 點。<br>':'讀值 ['+rd.map(v=>v.toFixed(3)).join(', ')+']<br>';
+  $('#idMsg').innerHTML=!thin?vals+'無薄層時的基準讀值。':(diff?vals+'<b style="color:#3F7A3A">和無薄層時不同：看得出薄層。</b>':vals+'<b class="red">和無薄層時完全一樣：無法判斷薄層是否存在。</b>')}
+FX.ident={init(s){['thin','win','scan'].forEach(id=>$('#'+id,s).addEventListener('input',ident));ident();$('#idPlay',s).onclick=()=>{this.play=true;$('#win').value=10;$('#scan').checked=false;this.acc=0}},
+  leave(){this.play=false},tick(s,dt){if(!this.play)return;this.acc+=dt;if(this.acc<.35)return;this.acc=0;const w=$('#win');w.value=+w.value+5;ident();if(+w.value>=120)this.play=false}};
+
+/* ===========================================
+   19 LAYERED GREEN–AMPT SIMULATION (from index.html) + play
+   =========================================== */
+const MAT={L:{n:'壤土',ts:.43,Ks:2.889e-6,psi:.15,fill:'url(#pLoam)'},C:{n:'黏壤土',ts:.41,Ks:7.222e-7,psi:.25,fill:'url(#pClay)'},S:{n:'砂土',ts:.43,Ks:8.25e-5,psi:.05,fill:'url(#pSand)'}};
+const TI=0.25,LH=0.10,ZS=[0.05,0.15,0.25],COLS=['#B7791F','#2F6E8E','#3F7A3A'];let SIM=null;
+function simulate(order,rainMmH,beta,hw){const Ls=order.map(k=>MAT[k]),rain=rainMmH/1000/3600,cb=Math.cos(beta*Math.PI/180);let F=0,runoff=0;const out=[];
+  const lens=F=>{let rem=F;return Ls.map(m=>{const d=m.ts-TI,l=Math.min(rem/d,LH);rem-=l*d;return Math.max(0,l)})};
+  const th=(z,ls)=>{const zf=ls.reduce((a,b)=>a+b,0),j=Math.min(2,Math.floor(z/LH));return z<zf?Ls[j].ts:TI};
+  const rdg=(zc,ls)=>{const a=Math.max(0,zc-hw),b=Math.min(0.3,zc+hw);let s=0;for(let i=0;i<=40;i++)s+=th(a+(b-a)*i/40,ls);return s/41};
+  for(let t=0;t<=5400;t++){const ls=lens(F),zf=ls.reduce((a,b)=>a+b,0);if(t%30===0)out.push({t:t/60,r:ZS.map(z=>rdg(z,ls)),zf,runoff});
+    const rate=t<3600?rain:0;if(!rate)continue;let fc;
+    if(zf<1e-6)fc=Infinity;else{let Rh=0;ls.forEach((l,i)=>Rh+=l/Ls[i].Ks);const j=ls.findIndex(l=>l<LH-1e-9);fc=((j<0?0:Ls[j].psi)+zf*cb)/Rh}
+    const inf=Math.min(rate,fc);if(zf<0.3-1e-9)F+=inf;runoff+=rate-inf}
+  const arr=ZS.map((z,i)=>{const j=Math.min(2,Math.floor(z/LH)),thr=TI+0.5*(Ls[j].ts-TI),p=out.find(o=>o.r[i]>=thr);return p?p.t:null});return{out,arr,Ls}}
+function drawSim(){const order=$('#order').value.split(','),rain=+$('#rain').value,beta=0,hw=+$('#hw').value;
+  $('#raino').textContent=rain+' mm/h';$('#hwo').textContent=hw+' cm';
+  SIM=simulate(order,rain,beta,hw/100);const s=$('#simChart');s.innerHTML='';const x0=80,y0=10,w=990,h=300,X=t=>x0+t/90*w,Y=v=>y0+h-(v-0.22)/(0.45-0.22)*h;
+  el('rect',{x:X(0),y:y0,width:X(60)-X(0),height:h,fill:'#cdc4ad',opacity:.35},s);
+  axes(s,x0,y0,w,h,[0,15,30,45,60,75,90].map(v=>[v,X(v)]),[.25,.30,.35,.40,.45].map(v=>[v.toFixed(2),Y(v)]),'時間 (min)','讀值 θ');
+  SIM.cursor=el('line',{y1:y0,y2:y0+h,stroke:P.red,'stroke-width':2},s);SIM.X=X;
+  [0,1,2].forEach(i=>{let d='';SIM.out.forEach(o=>d+=(d?'L':'M')+X(o.t).toFixed(1)+' '+Y(o.r[i]).toFixed(1));el('path',{d,fill:'none',stroke:COLS[i],'stroke-width':4},s);if(SIM.arr[i]!=null)el('line',{x1:X(SIM.arr[i]),x2:X(SIM.arr[i]),y1:y0,y2:y0+h,stroke:COLS[i],'stroke-dasharray':'5 5','stroke-width':1.5},s)});
+  const fmt=v=>v==null?'未到達':v.toFixed(1)+' min',dt=(SIM.arr[0]!=null&&SIM.arr[1]!=null)?(SIM.arr[1]-SIM.arr[0]).toFixed(1)+' min':'—';
+  $('#simStats').innerHTML=[['5 cm 到達',fmt(SIM.arr[0])],['15 cm 到達',fmt(SIM.arr[1])],['25 cm 到達',fmt(SIM.arr[2])],['5→15 cm 時間差 Δt',dt]].map(([a,b],k)=>`<div><div class="stat${k===3?' r':''}" style="font-size:36px">${b}</div><div class="slbl">${a}</div></div>`).join('');drawCol()}
+function drawCol(){if(!SIM)return;const t=+$('#tt').value;$('#tto').textContent=t+' min';const o=SIM.out[Math.min(SIM.out.length-1,Math.round(t*2))];SIM.cursor.setAttribute('x1',SIM.X(t));SIM.cursor.setAttribute('x2',SIM.X(t));
+  const s=$('#colSvg');s.innerHTML='';const x0=44,y0=26,W=150,H=340,Y=z=>y0+z/0.3*H,zf=Math.min(o.zf,0.3);
+  SIM.Ls.forEach((m,i)=>{el('rect',{x:x0,y:Y(i*LH),width:W,height:H/3,fill:m.fill,stroke:P.ink,'stroke-width':1.5},s);el('text',{x:x0+W+8,y:Y(i*LH)+H/6+30,'font-size':17,fill:P.mut},s,m.n)});
+  el('rect',{x:x0,y:Y(0),width:W,height:Y(zf)-Y(0),fill:'url(#pWet)'},s);el('line',{x1:x0-6,x2:x0+W+6,y1:Y(zf),y2:Y(zf),stroke:P.water,'stroke-width':3},s);
+  let fy=Y(zf)+5;ZS.forEach(z=>{const ry=Y(z)-6;if(Math.abs(fy-ry)<20)fy=ry+(fy>=ry?20:-20)});ZS.forEach(z=>{const ry=Y(z)-6;if(Math.abs(fy-ry)<20)fy=ry+20});
+  el('text',{x:x0+W+8,y:fy,'font-size':17,fill:P.water,'font-weight':600},s,'鋒 '+(o.zf*100).toFixed(1)+' cm');
+  el('rect',{x:x0+66,y:y0-16,width:18,height:H+16,rx:9,fill:'#fbfaf6',stroke:P.ink},s);
+  ZS.forEach((z,i)=>{el('rect',{x:x0+62,y:Y(z)-9,width:26,height:18,fill:COLS[i],stroke:P.ink},s);el('text',{x:x0+W+8,y:Y(z)-6,'font-size':17,'font-family':'IBM Plex Mono',fill:COLS[i],'font-weight':600},s,o.r[i].toFixed(3))});
+  [0,10,20,30].forEach(z=>el('text',{x:x0-8,y:Y(z/100)+5,'text-anchor':'end','font-size':14,'font-family':'IBM Plex Mono',fill:P.mut},s,z))}
+FX.sim={init(s){['order','rain','hw'].forEach(id=>$('#'+id,s).addEventListener('input',drawSim));$('#tt',s).addEventListener('input',drawCol);drawSim();
+  $('#simPlay',s).onclick=()=>{this.play=!this.play;if(this.play&&+$('#tt').value>=90)$('#tt').value=0;$('#simPlay').textContent=this.play?'❚❚ 暫停':'▶ 播放'}},
+  leave(){this.play=false;$('#simPlay').textContent='▶ 播放'},
+  tick(s,dt){if(!this.play)return;const t=$('#tt');this.acc=(this.acc||0)+dt*6;if(this.acc>=1){t.value=Math.min(90,+t.value+Math.floor(this.acc));this.acc%=1;drawCol();if(+t.value>=90){this.play=false;$('#simPlay').textContent='▶ 播放'}}}};
+
+/* ===========================================
+   20 FEATURES — one chart, three highlighted readings
+   =========================================== */
+FX.feat={init(s){const c=$('#featChart',s),x0=90,y0=20,w=980,h=440;this.X=t=>x0+t/90*w;this.Y=v=>y0+h-(v-.22)/(.22)*h;
+  axes(c,x0,y0,w,h,[0,15,30,45,60,75,90].map(v=>[v,this.X(v)]),[.25,.30,.35,.40].map(v=>[v.toFixed(2),this.Y(v)]),'時間 (min)','θ');
+  el('rect',{x:this.X(0),y:y0,width:this.X(20)-this.X(0),height:h,fill:'#cdc4ad',opacity:.35},c);
+  const cur=(t,a,pk,tau,inf)=>t<a?.25:t<a+8?.25+(pk-.25)*(t-a)/8:inf+(pk-inf)*Math.exp(-(t-a-8)/tau);this.cur=cur;
+  this.C=[[10,.41,18,.29,P.ochre,'5 cm'],[28,.35,40,.275,P.water,'15 cm']];
+  this.C.forEach(([a,pk,tau,inf,col,l])=>{let d='';for(let t=0;t<=90;t+=.5)d+=(d?'L':'M')+this.X(t).toFixed(1)+' '+this.Y(cur(t,a,pk,tau,inf)).toFixed(1);el('path',{d,fill:'none',stroke:col,'stroke-width':6,class:'draw'},c);el('text',{x:this.X(86),y:this.Y(cur(86,a,pk,tau,inf))-12,'text-anchor':'end','font-size':24,'font-weight':700,fill:col},c,l)});
+  this.ann=[1,2,3].map(()=>el('g',{style:'transition:opacity .5s',opacity:0},c));const[A,B]=this.ann,X=this.X,Y=this.Y;
+  const ta=this.C.map(([a,pk])=>a+8*.5);ta.forEach((t,i)=>{el('line',{x1:X(t),x2:X(t),y1:y0,y2:y0+h,stroke:this.C[i][4],'stroke-dasharray':'7 6','stroke-width':2.5},A);el('circle',{cx:X(t),cy:Y(.25+(this.C[i][1]-.25)/2),r:10,fill:P.red},A)});
+  el('line',{x1:X(ta[0]),x2:X(ta[1]),y1:y0+40,y2:y0+40,stroke:P.red,'stroke-width':4,'marker-end':'url(#ahr)'},A);el('text',{x:(X(ta[0])+X(ta[1]))/2,y:y0+30,'text-anchor':'middle','font-size':32,'font-weight':700,fill:P.red},A,'Δt');
+  this.C.forEach(([a,pk,,,col],i)=>{const x=X(a+8)+(i?18:-18);el('line',{x1:x,x2:x,y1:Y(.25),y2:Y(pk),stroke:P.red,'stroke-width':5,'marker-end':'url(#ahr)'},B);el('text',{x:x+(i?14:-14),y:Y((pk+.25)/2),'text-anchor':i?'start':'end','font-size':30,'font-weight':700,fill:P.red},B,i?'小':'大')});
+  const C3=this.ann[2];this.C.forEach(([a,pk,tau,inf,col],i)=>{let d='';for(let t=a+8;t<=90;t+=1)d+=(d?'L':'M')+X(t)+' '+Y(inf+(pk-inf)*Math.exp(-(t-a-8)/tau));el('path',{d,fill:'none',stroke:P.red,'stroke-width':3,'stroke-dasharray':'4 6'},C3);el('text',{x:X(a+8+tau),y:Y(inf+(pk-inf)*Math.exp(-1))-16,'font-size':28,'font-weight':700,fill:P.red},C3,`τ = ${tau} min`)});
+  this.T=[['到達時間 t<sub>arr</sub> 與時間差 Δt','讀值升過「初始值＋一半增幅」的時刻。相鄰測區 Δz／Δt 得推進速度 v，<b class="red">層界會讓 v 突變</b>。','沒有可辨識事件時不輸出。'],['變化幅度 Δθ<sub>max</sub>','事件造成的最大增量。阻水層上方幅度大且持久；毛細屏障下方出現得晚而陡。','同水分、不同材料，幅度可能不同。'],['恢復速率 τ','停水後以指數衰減擬合，τ 反映排水與再分布能力。<div class="fx" style="font-size:24px;margin-top:10px">θ(t) = θ∞ + (θp − θ∞)·e^(−t/τ)</div>','τ 大：排水慢；τ 小：排水快。']];
+  $$('#featTabs .tb',s).forEach(b=>b.onclick=()=>this.show(s,+b.dataset.k));this.show(s,1)},
+  enter(s){$$('#featChart .draw',s).forEach(p=>p.classList.remove('on'));requestAnimationFrame(()=>requestAnimationFrame(()=>$$('#featChart .draw',s).forEach(p=>p.classList.add('on'))))},
+  show(s,k){$$('#featTabs .tb',s).forEach(b=>b.classList.toggle('on',+b.dataset.k===k));this.ann.forEach((a,i)=>a.setAttribute('opacity',i===k-1?1:0));const t=this.T[k-1];$('#featTxt').innerHTML=`<span class="cap r">特徵 ${k}</span><div style="font:900 40px/1.3 var(--serif);margin-bottom:14px">${t[0]}</div><div style="font:400 27px/1.65 var(--serif)">${t[1]}</div><div class="slbl" style="font-size:23px;margin-top:12px">${t[2]}</div>`},
+  step(s,n){this.show(s,Math.min(3,n+1))}};
+
+/* ===========================================
+   21 DETECTABLE ITEMS — list → raw data → calculation → output, one animated chart each
+   =========================================== */
+const DET=[
+ {g:'量得到（要先校正）',c:P.water,n:'含水率',d:'振盪頻率 f',ch:['三區的振盪頻率 f','代入各種土的校正式，和烘乾秤重對照','三個深度的含水率 θ'],m:'水越多，電容越大，頻率越低。'},
+ {g:0,c:P.water,n:'土壤溫度',d:'熱敏電阻',ch:['三區 NTC 熱敏電阻的電壓','換算成電阻，再查溫度校正曲線','三個深度的土溫 T'],m:'越深，日夜起伏越小、越晚到。溫度也用來修正頻率的漂移。'},
+ {g:'從曲線算出來',c:P.green,n:'水往下走的速度',d:'到達時間差 Δt',ch:['三個深度的含水率曲線','抓出到達時間，10 cm ÷ Δt','水往下滲的速度'],m:'要有一場雨或一次澆水，才算得出來。'},
+ {g:0,c:P.green,n:'排水快慢',d:'下降曲線 τ',ch:['停水後含水率的下降段','擬合衰減曲線，取時間常數 τ','排水快，還是保水久'],m:'τ 小：排水快，像砂土。τ 大：保水久，像黏土。'},
+ {g:'推論（要靠盲測證實）',c:P.ochre,n:'土層分界',d:'Δt、幅度、τ 的突變',ch:['相鄰兩區的 Δt、變化幅度、τ','和均勻土柱比，找突然變化的那一段','層界落在哪兩區之間'],m:'只能說落在哪兩區之間；夾在中間的薄層可能漏掉。'},
+ {g:0,c:P.ochre,n:'土壤類型',d:'τ ＋ 留住的水',ch:['同一次供水的 τ、上升速度、留住的水','和已知土樣比對，看最像哪一種','偏砂、偏壤、偏黏，或「未知」'],m:'密度和鹽分也會影響曲線，沒把握就回答「未知」。'},
+ {g:'現在的設計量不到',c:P.red,n:'鹽分（導電度）',d:'只有一個頻率，分不開',ch:['只有一個頻率 f','水分和鹽分都會改變 f，一個數字解不出兩個未知數','分不出是水多還是鹽多'],m:'要補元件：加第二個頻率，或加外露的不鏽鋼電極直接量導電度。'},
+ {g:0,c:P.red,n:'養分、酸鹼值',d:'沒有對應的訊號',ch:['沒有對應的訊號','頻率和溫度分不出氮、磷、鉀，也看不出酸鹼','量不到'],m:'要用專用電極，或取土送驗。'}];
+FX.det={init(s){this.b=[];const L=$('#detList',s);DET.forEach((o,i)=>{if(o.g){const h=document.createElement('div');h.className='dgh';h.style.color=o.c;h.textContent=o.g;L.appendChild(h)}const b=document.createElement('button');b.className='dtb';b.style.setProperty('--c',o.c);b.innerHTML=`<b>${o.n}</b><span>${o.d}</span>`;b.onclick=()=>{deck.setStep(i)};L.appendChild(b);this.b.push(b)});this.i=-1},
+  enter(){this.i=-1},
+  step(s,n){if(n===this.i)return;this.i=n;const o=DET[n];this.b.forEach((b,k)=>b.classList.toggle('on',k===n));const bad=n>5;
+    $('#detChain').innerHTML=['原始數據','怎麼算','得到什麼'].map((h,k)=>`<div class="dc${k===2?' out':''}" style="--c:${o.c};animation-delay:${k*.22}s"><span>${h}</span><b>${o.ch[k]}</b></div>`).join('<i class="da">→</i>');$('#detMsg').textContent=o.m;$('#detMsg').style.borderColor=o.c;
+    const c=$('#detChart');c.innerHTML='';this.u=this.make[n](c);this.p=0;this.u(0)},
+  tick(s,dt,T){if(!this.u)return;this.p=Math.min(1,this.p+dt/3);this.u(this.p,T)},
+  /* shared frame: x 0..1, y 0..1 mapped into the plot */
+  fr(c,xl,yl,xt=[],yt=[]){const x0=80,y0=20,w=970,h=320,X=v=>x0+v*w,Y=v=>y0+h-v*h;axes(c,x0,y0,w,h,xt.map(([t,v])=>[t,X(v)]),yt.map(([t,v])=>[t,Y(v)]),null,null,20);el('text',{x:x0+w/2,y:404,'text-anchor':'middle','font-size':23,fill:P.mut},c,xl);el('text',{x:34,y:y0+h/2,'text-anchor':'middle','font-size':23,fill:P.mut,transform:`rotate(-90 34 ${y0+h/2})`},c,yl);return{X,Y}},
+  ln(c,col,F,f,w=6,dash){const e=el('path',{fill:'none',stroke:col,'stroke-width':w,'stroke-linecap':'round',...(dash?{'stroke-dasharray':dash}:{})},c);return(q,a=0,b=1)=>{let d='';const n=120,m=Math.round(n*Math.max(0,Math.min(1,q)));for(let k=0;k<=m;k++){const x=a+(b-a)*k/n;d+=(d?'L':'M')+F.X(x).toFixed(1)+' '+F.Y(f(x)).toFixed(1)}e.setAttribute('d',m?d:'')}},
+  tx(c,x,y,t,col,sz=26,an='start'){return el('text',{x,y,'text-anchor':an,'font-size':sz,'font-weight':700,fill:col||P.ink,style:'paint-order:stroke;stroke:#F2EEE2;stroke-width:7px'},c,t)},
+  op(e,q){e.setAttribute('opacity',Math.max(0,Math.min(1,q)))},
+  make:[
+   c=>{const D=FX.det,F=D.fr(c,'真實含水率（烘乾秤重）→','頻率 f',[['乾',.05],['濕',.95]],[['低',.1],['高',.92]]),f=x=>.08+.84/(1+3.2*x),l=D.ln(c,P.water,F,f);
+     const pt=[.06,.18,.3,.42,.55,.68,.8,.93].map((x,k)=>el('circle',{cx:F.X(x),cy:F.Y(f(x)+[.03,-.025,.02,-.02,.025,-.015,.02,-.02][k]),r:11,fill:'#fbfaf6',stroke:P.ink,'stroke-width':3},c));const m=.5,a=el('line',{x1:F.X(0),y1:F.Y(f(m)),y2:F.Y(f(m)),stroke:P.red,'stroke-width':4,'stroke-dasharray':'10 7'},c),b=el('line',{x1:F.X(m),x2:F.X(m),y1:F.Y(f(m)),stroke:P.red,'stroke-width':4,'marker-end':'url(#ahr)'},c);
+     const t1=D.tx(c,F.X(.02),F.Y(f(m))+34,'量到的 f',P.red),t2=D.tx(c,F.X(m)+18,F.Y(.07),'讀出 θ',P.red),t3=D.tx(c,F.X(.3),F.Y(.82),'○ 校正點　— 校正曲線',P.mut,23);
+     return p=>{pt.forEach((e,k)=>D.op(e,p*20-k));l((p-.35)/.25);D.op(t3,(p-.4)*8);const q=Math.max(0,Math.min(1,(p-.62)/.18)),r=Math.max(0,Math.min(1,(p-.8)/.18));a.setAttribute('x2',F.X(m*q));D.op(a,q*9);D.op(t1,q*4);b.setAttribute('y2',F.Y(f(m)*(1-r)+.015*r));D.op(b,r*9);D.op(t2,r*2)}},
+   c=>{const D=FX.det,F=D.fr(c,'時間（兩天）→','土壤溫度',[['第 1 天',.25],['第 2 天',.75]],[['冷',.08],['熱',.92]]);[[.25,.5],[.75,1]].forEach(([a,b])=>el('rect',{x:F.X(a+.0),y:F.Y(1),width:F.X(b)-F.X(a),height:F.Y(0)-F.Y(1),fill:P.ink,opacity:.06},c));
+     const L=[5,15,25].map((z,k)=>D.ln(c,COLS[k],F,x=>.5+.72*Math.exp(-z/10)*Math.sin(x*4*Math.PI-z/10))),t=[[.16,.965],[.27,.73],[.4,.62]].map(([x,y],k)=>D.tx(c,F.X(x),F.Y(y),['5 cm 起伏最大','15 cm','25 cm 幾乎不動'][k],COLS[k],24));return p=>{L.forEach(l=>l(p/.85));t.forEach((e,k)=>D.op(e,(p-.35-k*.12)*8))}},
+   c=>{const D=FX.det,F=D.fr(c,'澆水後的時間 →','含水率 θ',[],[['乾',.1],['濕',.68]]),A=[.14,.38,.72],f=a=>x=>.1+.58/(1+Math.exp(-(x-a)*42)),L=A.map((a,k)=>D.ln(c,COLS[k],F,f(a))),dt=A.map((a,k)=>[el('line',{x1:F.X(a),x2:F.X(a),y1:F.Y(1),y2:F.Y(0),stroke:COLS[k],'stroke-width':3,'stroke-dasharray':'7 6'},c),el('circle',{cx:F.X(a),cy:F.Y(.39),r:11,fill:P.red},c),D.tx(c,F.X(a)+22,F.Y(.2),['5 cm','15 cm','25 cm'][k],COLS[k],24)]);
+     const w=[[0,1],[1,2]].map(([a,b])=>[el('line',{x1:F.X(A[a])+6,x2:F.X(A[b])-6,y1:F.Y(.94),y2:F.Y(.94),stroke:P.red,'stroke-width':4,'marker-end':'url(#ahr)'},c),D.tx(c,(F.X(A[a])+F.X(A[b]))/2,F.Y(.94)+36,['Δt₁：10 cm ÷ Δt₁','Δt₂：10 cm ÷ Δt₂'][a],P.red,24,'middle')]);
+     return p=>{const x=p/.85;L.forEach(l=>l(x));dt.forEach((g,k)=>g.forEach(e=>D.op(e,(x-A[k])*14)));w.forEach((g,k)=>g.forEach(e=>D.op(e,(x-A[k+1]-.04)*10)))}},
+   c=>{const D=FX.det,F=D.fr(c,'時間 →','含水率 θ',[['停水',.18]],[['乾',.1],['濕',.85]]);el('rect',{x:F.X(0),y:F.Y(1),width:F.X(.18)-F.X(0),height:F.Y(0)-F.Y(1),fill:'#cdc4ad',opacity:.45},c);D.tx(c,F.X(.09),F.Y(.93),'供水',P.mut,23,'middle');
+     const f=(tau,inf)=>x=>x<.18?.12+.7*Math.min(1,x/.13):inf+(.82-inf)*Math.exp(-(x-.18)/tau),S=f(.09,.14),C=f(.75,.3),a=D.ln(c,P.ochre,F,S),b=D.ln(c,P.clay,F,C),t1=D.tx(c,F.X(.4),F.Y(.3),'砂質：降得快，τ 小',P.ochre),t2=D.tx(c,F.X(.52),F.Y(.74),'黏質：降得慢，τ 大',P.clay);return p=>{a(p/.85);b(p/.85);D.op(t1,(p-.45)*8);D.op(t2,(p-.6)*8)}},
+   c=>{const D=FX.det,F=D.fr(c,'水到達的時間 →','',[],[['25 cm',.12],['15 cm',.46],['5 cm',.8]]),Z=[.8,.46,.12],H=[.1,.3,.5],R=[.1,.66,.74],yl=el('text',{x:70,y:28,'text-anchor':'end','font-size':21,fill:P.mut},c,'深度↓'),band=el('rect',{x:F.X(0),y:F.Y(.8),width:970,height:F.Y(.46)-F.Y(.8),fill:P.red},c);
+     const pl=(xs,col,ds)=>{const e=el('path',{fill:'none',stroke:col,'stroke-width':5,...(ds?{'stroke-dasharray':ds}:{})},c),pts=[[0,.97],...xs.map((x,k)=>[x,Z[k]])];return q=>{q=Math.max(0,Math.min(1,q))*3;let d=`M${F.X(0)} ${F.Y(.97)}`;for(let k=1;k<=3;k++){const u=Math.max(0,Math.min(1,q-k+1));if(u<=0)break;const A=pts[k-1],B=pts[k];d+=`L${F.X(A[0]+(B[0]-A[0])*u)} ${F.Y(A[1]+(B[1]-A[1])*u)}`}e.setAttribute('d',d)}};
+     const h=pl(H,P.mut,'10 8'),r=pl(R,P.red),hp=H.map((x,k)=>el('circle',{cx:F.X(x),cy:F.Y(Z[k]),r:10,fill:'#fbfaf6',stroke:P.mut,'stroke-width':3},c)),rp=R.map((x,k)=>el('circle',{cx:F.X(x),cy:F.Y(Z[k]),r:13,fill:P.red},c)),t1=D.tx(c,F.X(.35),F.Y(.12)+8,'均勻的土',P.mut,24),t2=D.tx(c,F.X(.78),F.Y(.12)+8,'有分層的土',P.red,24),t3=D.tx(c,F.X(.72),F.Y(.63)+8,'這一段突然變慢',P.red,28);
+     return(p,T=0)=>{h(p/.35);hp.forEach((e,k)=>D.op(e,(p-.1-k*.1)*12));D.op(t1,(p-.33)*10);r((p-.4)/.4);rp.forEach((e,k)=>D.op(e,(p-.5-k*.12)*12));D.op(t2,(p-.78)*10);D.op(t3,(p-.82)*8);band.setAttribute('opacity',p>.82?.14+.07*Math.sin(T*4):0)}},
+   c=>{const D=FX.det,F=D.fr(c,'排水時間 τ（快 → 慢）','留住的水',[],[['少',.1],['多',.88]]),K=[[.16,.2,P.ochre,'砂土'],[.48,.5,P.loam,'壤土'],[.83,.78,P.clay,'黏土']],off=[[-.05,.03],[.03,-.06],[.05,.05],[-.02,-.03],[0,.09],[-.06,-.05],[.06,-.01]],E=[];
+     K.forEach(([x,y,col,n],i)=>{el('ellipse',{cx:F.X(x),cy:F.Y(y),rx:112,ry:62,fill:col,opacity:.18,stroke:col,'stroke-width':3},c);off.forEach(([a,b],k)=>E.push([el('circle',{cx:F.X(x+a),cy:F.Y(y+b),r:8,fill:col},c),i*.12+k*.03]));D.tx(c,F.X(x)+(i===2?-126:126),F.Y(y)+(i===2?-6:34),n,col,27,i===2?'end':'start')});
+     const q=el('circle',{r:16,fill:P.red,stroke:'#fbfaf6','stroke-width':4},c),t=D.tx(c,0,0,'新的一桿',P.red,26,'end'),v=D.tx(c,F.X(.04),F.Y(.9),'離哪一群最近，就最像哪一種土',P.ink,25);return p=>{E.forEach(([e,d])=>D.op(e,(p-d)*14));const u=1-Math.pow(1-Math.max(0,Math.min(1,(p-.55)/.35)),3),x=F.X(.2+.24*u),y=F.Y(.75-.2*u);q.setAttribute('cx',x);q.setAttribute('cy',y);t.setAttribute('x',x-26);t.setAttribute('y',y+8);D.op(q,(p-.5)*12);D.op(t,(p-.5)*12);D.op(v,(p-.88)*10)}},
+   c=>{const D=FX.det,F=D.fr(c,'含水率 →','頻率 f',[['乾',.05],['濕',.95]],[['低',.1],['高',.92]]),f=x=>.2+.72/(1+2.6*x),g=x=>.04+.68/(1+2.6*x),a=D.ln(c,P.water,F,f),b=D.ln(c,P.ochre,F,g),y=.5,xa=(.72/(y-.2)-1)/2.6,xb=(.68/(y-.04)-1)/2.6,h=el('line',{x1:F.X(0),y1:F.Y(y),y2:F.Y(y),stroke:P.red,'stroke-width':4,'stroke-dasharray':'10 7'},c),V=[xb,xa].map(x=>el('line',{x1:F.X(x),x2:F.X(x),y1:F.Y(y),stroke:P.red,'stroke-width':4,'marker-end':'url(#ahr)'},c)),t=[D.tx(c,F.X(.8),F.Y(f(.8))-18,'鹽少',P.water),D.tx(c,F.X(.8),F.Y(g(.8))+38,'鹽多',P.ochre),D.tx(c,F.X(xa)+30,F.Y(y)-14,'同一個 f',P.red)],w=[D.tx(c,F.X(xb)+16,F.Y(.06),'比較乾，但鹽多？',P.red,24),D.tx(c,F.X(xa)+16,F.Y(.06),'比較濕，但鹽少？',P.red,24)];
+     return p=>{a(p/.35);b(p/.35);D.op(t[0],(p-.3)*9);D.op(t[1],(p-.3)*9);const q=Math.max(0,Math.min(1,(p-.42)/.2));h.setAttribute('x2',F.X(xa*q+.02*q));D.op(h,q*9);D.op(t[2],(p-.6)*9);V.forEach((e,k)=>{const r=Math.max(0,Math.min(1,(p-.62-k*.16)/.14));e.setAttribute('y2',F.Y(y*(1-r)+.015*r));D.op(e,r*9);D.op(w[k],r*2-.6)})}},
+   c=>{const D=FX.det;el('rect',{x:30,y:120,width:300,height:170,fill:'#fbfaf6',stroke:P.ink,'stroke-width':4},c);D.tx(c,180,190,'探頭只有',P.mut,26,'middle');D.tx(c,180,236,'頻率、溫度',P.ink,36,'middle');const w=el('line',{x1:640,x2:640,y1:20,y2:400,stroke:P.red,'stroke-width':8},c),N=['氮 N','磷 P','鉀 K','pH'].map((n,k)=>{const y=62+k*96;el('circle',{cx:830,cy:y,r:42,fill:P.map||'#F2EEE2',stroke:P.mut,'stroke-width':3,'stroke-dasharray':'8 6'},c);D.tx(c,830,y+9,n,P.mut,25,'middle');return{x:D.tx(c,920,y+14,'✕',P.red,44),d:el('circle',{r:10,fill:P.water},c),y}});
+     return(p,T=0)=>N.forEach((o,k)=>{const u=(T*.55+k*.25)%1,a=Math.min(1,u/.7),b=Math.max(0,(u-.7)/.3);o.d.setAttribute('cx',335+290*a-70*b);o.d.setAttribute('cy',205+(o.y-205)*(a)-10*b);D.op(o.d,1-b);D.op(o.x,(p-.25-k*.12)*10)})}]};
+
+/* ===========================================
+   23 PHASES — gate path
+   =========================================== */
+const PH=[['P1','單區篩選','套管內單區電極能否在重裝後分辨同材料的不同 θ？','2 材料 × 4 水分 × 3 電路 × 2 重裝 ＝ 48 次；電路與日期為區組、日內隨機；同一次裝填的時間序列只算一個觀測','改封裝或電路；不做整桿'],
+ ['P2','整桿互擾','三區之間串擾多大？干擾因子影響多大？','三支獨立原型；同時振盪 vs 輪流啟用；單獨改變乾容重、鹽分、溫度','改電路架構或頻率'],
+ ['P3','盲測土柱','事件特徵（M1）是否優於靜態讀值（M0）？','配置由他人保管、分析者不看層序；含假層界與薄層反例；脈衝 20 mL 或 60 mm/h','事件特徵不列為主張'],
+ ['P4','場外驗證','換場址、換土樣批次後還準嗎？','未參與校正的場址與批次，以獨立取樣或剖面為真值','縮小宣稱適用範圍']];
+FX.phases={init(s){const g=$('#phSvg',s);el('line',{x1:120,x2:1660,y1:110,y2:110,stroke:P.ink,'stroke-width':4,'stroke-dasharray':'12 10'},g);this.n=PH.map((p,i)=>{const x=120+i*512,gg=el('g',{style:'cursor:pointer'},g);const c=el('circle',{cx:x,cy:110,r:62,fill:'#fbfaf6',stroke:P.ink,'stroke-width':4},gg);el('text',{x,y:124,'text-anchor':'middle','font-size':42,'font-weight':900,'font-family':'IBM Plex Mono',fill:P.red},gg,p[0]);el('text',{x,y:210,'text-anchor':'middle','font-size':28,'font-weight':700,fill:P.ink},gg,p[1]);gg.onclick=()=>this.sel(i);return c});
+  this.tok=el('circle',{cx:120,cy:110,r:76,fill:'none',stroke:P.red,'stroke-width':6},g);this.tx=120;this.target=120;this.sel(0)},
+  sel(i){this.i=i;this.target=120+i*512;this.n.forEach((c,k)=>{c.setAttribute('fill',k===i?'#1D1B17':k<i?'#E9E3D2':'#fbfaf6')});$$('#phSvg text').forEach((t,k)=>{if(k%2===0)t.setAttribute('fill',Math.floor(k/2)===i?'#F2EEE2':P.red)});
+    const p=PH[i];$('#phCard').innerHTML=`<div style="display:grid;grid-template-columns:1.1fr 1.3fr .9fr;gap:34px;height:100%"><div><span class="cap">要回答的問題</span><div style="font:900 42px/1.45 var(--serif)">${p[2]}</div></div><div><span class="cap o">設計重點</span><div style="font:400 31px/1.65 var(--serif)">${p[3]}</div></div><div style="border-left:4px dashed var(--red);padding-left:26px"><span class="cap r">不通過時</span><div style="font:700 38px/1.45 var(--serif)" class="red">${p[4]}</div><div class="slbl" style="margin-top:14px;font-size:22px">前一關沒過，不進下一關</div></div></div>`},
+  step(s,n){this.sel(n)},
+  tick(){this.tx+=(this.target-this.tx)*.12;this.tok.setAttribute('cx',this.tx)}};
+
+/* ===========================================
+   24 PHASE-1 MATRIX — FLIP shuffle animation
+   =========================================== */
+FX.matrix={init(s){const m=$('#matrix',s);this.cells=[];['D1','D2','D3'].forEach(d=>['A','B'].forEach(mat=>[1,2,3,4].forEach(w=>[1,2].forEach(r=>{const c=document.createElement('div');const a=0.25+0.18*w;
+    c.style.cssText=`background:${mat==='A'?`rgba(226,207,152,${a})`:`rgba(185,139,78,${a})`};border:${r===2?'3px dashed #B3261E':'2px solid #2b2824'};padding:12px 4px;text-align:center;font:500 19px 'IBM Plex Mono';color:#1D1B17;line-height:1.35;will-change:transform`;
+    c.innerHTML=`<span class="nn" style="font-size:15px;color:#4a463e"></span><br>${d}·${mat}·W${w}`;m.appendChild(c);this.cells.push(c)}))));this.num();
+  $('#shuffle',s).onclick=()=>this.order(true);$('#unshuffle',s).onclick=()=>this.order(false)},
+  num(){$$('#matrix > div').forEach((c,k)=>c.querySelector('.nn').textContent=String(k+1).padStart(2,'0'))},
+  order(sh){const m=$('#matrix'),f=deck.f||1,first=new Map(this.cells.map(c=>[c,c.getBoundingClientRect()]));let arr=[...this.cells];if(sh)for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
+    arr.forEach(c=>m.appendChild(c));this.num();arr.forEach((c,k)=>{const a=first.get(c),b=c.getBoundingClientRect();c.style.transition='none';c.style.transform=`translate(${(a.left-b.left)/f}px,${(a.top-b.top)/f}px)`;requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transition=`transform .9s cubic-bezier(.16,1,.3,1) ${k*8}ms`;c.style.transform=''}))})}};
+
+/* ===========================================
+   25 IRRIGATION STATE MACHINE
+   =========================================== */
+FX.irr={init(s){const g=$('#irrSvg',s);this.N={OBSERVE:[150,150],READY:[560,150],DOSING:[970,150],WAITING:[1380,150],POLICY_HOLD:[760,380],FAULT_LOCKED:[1530,380]};
+  const L=(a,b,c='#1D1B17',dash)=>{const A=this.N[a],B=this.N[b];el('line',{x1:A[0]+(B[0]>A[0]?120:B[0]<A[0]?-120:0),y1:A[1]+(B[1]>A[1]?40:B[1]<A[1]?-40:0),x2:B[0]+(B[0]>A[0]?-128:B[0]<A[0]?128:0),y2:B[1]+(B[1]>A[1]?-46:B[1]<A[1]?46:0),stroke:c,'stroke-width':3,'stroke-dasharray':dash||'','marker-end':c===P.red?'url(#ahr)':'url(#ah)'},g)};
+  L('OBSERVE','READY');L('READY','DOSING');L('DOSING','WAITING');L('READY','POLICY_HOLD',P.red,'8 6');
+  el('path',{d:'M1380 108 C1380 20 560 20 560 104',fill:'none',stroke:P.ink,'stroke-width':3,'marker-end':'url(#ah)'},g);el('text',{x:970,y:42,'text-anchor':'middle','font-size':21,fill:P.mut},g,'回讀後再判斷');
+  this.box={};Object.entries(this.N).forEach(([k,[x,y]])=>{const f=k==='FAULT_LOCKED';this.box[k]=el('rect',{x:x-120,y:y-40,width:240,height:80,fill:f?'#E9E3D2':'#fbfaf6',stroke:k==='POLICY_HOLD'?P.red:P.ink,'stroke-width':3},g);el('text',{x,y:y+9,'text-anchor':'middle','font-size':24,'font-family':'IBM Plex Mono','font-weight':600,fill:f?'#7a7466':P.ink},g,k)});
+  el('text',{x:1530,y:450,'text-anchor':'middle','font-size':20,fill:P.mut},g,'故障／人工停止，優先序最高');
+  this.tok=el('circle',{r:18,fill:P.red,stroke:P.ink,'stroke-width':2},g);this.c=0;this.path=['OBSERVE','READY'];this.k=0;this.u=0;this.wait=0;
+  $$('#irrBtns [data-c]',s).forEach(b=>b.onclick=()=>{$$('#irrBtns [data-c]',s).forEach(x=>x.classList.remove('on'));b.classList.add('on');this.c=+b.dataset.c;this.msg()});['irrWet','irrUp'].forEach(id=>$('#'+id,s).addEventListener('input',()=>this.msg()));this.msg()},
+  hold(){const w=$('#irrWet').checked,u=$('#irrUp').checked;return(this.c>=1&&w)||(this.c===2&&u)},
+  msg(){const w=$('#irrWet').checked,u=$('#irrUp').checked;let t;if(this.hold())t=`<span class="red">${this.c===2&&u&&!(w)?'深層正在上升':'深層已濕'} → POLICY_HOLD</span>：C${this.c} 暫停供水，避免水越過根區`;else if(this.c===0&&(w||u))t='C0 只看淺層：深層再濕也照樣供水';else t=`C${this.c}：淺層需要水 → 進入 DOSING 脈衝供水，再等待回讀`;$('#irrMsg').innerHTML=t},
+  next(cur){if(cur==='OBSERVE')return'READY';if(cur==='READY')return this.hold()?'POLICY_HOLD':'DOSING';if(cur==='DOSING')return'WAITING';return'READY'},
+  tick(s,dt){if(this.wait>0){this.wait-=dt;return}this.u+=dt/0.9;const a=this.N[this.path[0]],b=this.N[this.path[1]];const u=Math.min(1,this.u),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+    let x=a[0]+(b[0]-a[0])*e,y=a[1]+(b[1]-a[1])*e;if(this.path[0]==='WAITING'&&this.path[1]==='READY'){const t=e;x=(1-t)**3*1380+3*(1-t)**2*t*1380+3*(1-t)*t*t*560+t**3*560;y=(1-t)**3*110+3*(1-t)**2*t*20+3*(1-t)*t*t*20+t**3*110}
+    this.tok.setAttribute('cx',x);this.tok.setAttribute('cy',y);Object.entries(this.box).forEach(([k,r])=>r.setAttribute('fill',k===this.path[1]&&u>=1?(k==='POLICY_HOLD'?'#f3d6d3':'#e3ecf0'):k==='FAULT_LOCKED'?'#E9E3D2':'#fbfaf6'));
+    if(u>=1){const cur=this.path[1];this.path=[cur,this.next(cur)];this.u=0;this.wait=cur==='POLICY_HOLD'||cur==='WAITING'?1.1:.35}}};
+
+/* ===========================================
+   27 LITERATURE RIVERS
+   =========================================== */
+const LIT=[['A','介電量測原理','Topp et al. (1980) TDR 經驗式；Robinson et al. (2008) 觀測站尺度方法回顧','低成本、低頻電路在套管內的感測範圍缺乏系統描述',P.water],
+ ['B','電容感測器校正與干擾','Paltineanu & Starr (1997) 主要深度區間約 10 cm；Evett et al. (2006) 軸向響應；Kizito et al. (2008) 頻率與干擾；Placidi et al. (2020) 低成本模組','低成本多區單桿的串擾與事件特徵穩定性',P.ochre],
+ ['C','層狀土壤的水分物理','Green & Ampt (1911)、van Genuchten (1980)、Carsel & Parrish (1988)、HYDRUS（Šimůnek et al. 2016）','反過來從感測器時間序列推回層序的實驗驗證較少',P.clay],
+ ['D','深度反應時間與側向流','Lin & Zhou (2008) 下層先反應＝優先流；Graham & Lin (2011) 175 場事件；Shale Hills 側向流','時間差用來看「流動路徑」，尚未用於「材料層界」並以真值盲測',P.green]];
+FX.lit={init(s){const g=$('#litSvg',s),C=[440,620],ST=[[60,60],[820,60],[60,340],[820,340]];
+  LIT.forEach(([k,n,,,col],i)=>{const[x,y]=ST[i],d=`M${x} ${y} C${x} ${y+160} ${C[0]} ${C[1]-220} ${C[0]} ${C[1]-60}`;el('path',{d,fill:'none',stroke:col,'stroke-width':18,opacity:.35},g);el('path',{d,fill:'none',stroke:col,'stroke-width':6,class:'flowdash'},g);
+    const gg=el('g',{style:'cursor:pointer'},g);el('rect',{x:x-(i%2?220:0),y:y-48,width:220,height:96,fill:'#fbfaf6',stroke:col,'stroke-width':4},gg);el('text',{x:x-(i%2?110:-110),y:y-8,'text-anchor':'middle','font-size':34,'font-weight':900,fill:col},gg,k);el('text',{x:x-(i%2?110:-110),y:y+30,'text-anchor':'middle','font-size':21,fill:P.ink},gg,n.length>8?n.slice(0,8)+'…':n);gg.onclick=()=>this.show(i)});
+  el('circle',{cx:C[0],cy:C[1],r:90,fill:P.red},g);el('text',{x:C[0],y:C[1]-6,'text-anchor':'middle','font-size':30,'font-weight':900,fill:'#fff'},g,'本研究');el('text',{x:C[0],y:C[1]+30,'text-anchor':'middle','font-size':21,fill:'#fff'},g,'補四塊空白');this.show(0)},
+  show(i){const[k,n,p,gap,col]=LIT[i];$('#litCard').innerHTML=`<div class="box hl" style="border-color:${col}"><span class="cap" style="background:${col}">脈絡 ${k}</span><div style="font:900 40px var(--serif);margin-bottom:16px">${n}</div><div style="font:400 26px/1.7 var(--serif)">${p}</div></div><div class="key" style="margin-top:30px"><span class="red">空白</span>：${gap}</div><div class="hint" style="position:static;margin-top:26px">點左邊 A–D 切換脈絡</div>`},
+  step(s,n){this.show(n)}};
+
+/* ===========================================
+   28 POSITION MATRIX rows with popping dots
+   =========================================== */
+(function(){const R=[['商用多深度探頭','●○○○—'],['優先流／側向流監測','●○●○○'],['HYDRUS 反推水力參數','●—◐◐○'],['機器學習推估質地（2025）','◐◐●○○'],['低成本電容模組特性','○●○○○'],['本研究（規劃）','●●●●●']];
+  const t=$('#posTbl');R.forEach(([n,v],i)=>{const tr=document.createElement('tr');if(i===5)tr.className='mine';tr.innerHTML=`<td style="text-align:left;font-size:26px">${i===5?'<b>'+n+'</b>':n}</td>`+[...v].map((c,j)=>`<td class="${i===5?'red':''}" style="text-align:center;font-size:34px"><span class="dot" style="--d:${.3+i*.18+j*.04}">${c}</span></td>`).join('');t.appendChild(tr)})})();
+
+/* ===========================================
+   29–30 REFERENCES
+   =========================================== */
+const MUST=[
+ ['Topp, Davis & Annan (1980)','Electromagnetic determination of soil water content: Measurements in coaxial transmission lines. Water Resources Research 16(3):574–582.','介電式量測的起點：Topp 方程。'],
+ ['Robinson et al. (2008)','Soil moisture measurement for ecological and hydrological watershed-scale observatories: A review. Vadose Zone Journal 7(1):358–389.','各種方法的綜合回顧，定位電容法的優缺點。'],
+ ['Paltineanu & Starr (1997)','Real-time soil water dynamics using multisensor capacitance probes: Laboratory calibration. SSSAJ 61:1576–1585.','套管電容探頭主要深度區間約 10 cm（摘要）；深度設計的直接依據。'],
+ ['Evett, Tolk & Howell (2006)','Soil profile water content determination: Sensor accuracy, axial response, calibration, temperature dependence, and precision. Vadose Zone Journal 5(3):894–907.','剖面感測器的軸向響應與溫度效應；設計「量感測範圍」實驗時必讀。'],
+ ['Kizito et al. (2008)','Frequency, electrical conductivity and temperature analysis of a low-cost capacitance soil moisture sensor. Journal of Hydrology 352(3–4):367–378.','頻率決定干擾敏感度；本研究 kHz 電路最大風險的依據。'],
+ ['Placidi et al. (2020)','Characterization of low-cost capacitive soil moisture sensors for IoT networks. Sensors 20(12):3585.','低成本模組的電路分析與多樣本統計；P1 方法參考。'],
+ ['Lin & Zhou (2008)','Evidence of subsurface preferential flow using soil hydrologic monitoring in the Shale Hills catchment. European Journal of Soil Science 59(1):34–49.','以深度反應先後判斷優先流；「事件特徵」最接近的前例。'],
+ ['van Genuchten (1980)','A closed-form equation for predicting the hydraulic conductivity of unsaturated soils. SSSAJ 44(5):892–898.','水分特性曲線與非飽和導水率，層狀土物理基礎。']];
+const EXT=[
+ ['Green & Ampt (1911)','Studies on soil physics: Part I. The flow of air and water through soils. Journal of Agricultural Science 4(1):1–24.','濕潤鋒入滲模型；入滲模擬頁的基礎。'],
+ ['Carsel & Parrish (1988)','Developing joint probability distributions of soil water retention characteristics. Water Resources Research 24(5):755–769.','USDA 質地類別水力參數。'],
+ ['Šimůnek, van Genuchten & Šejna (2016)','Recent developments and applications of the HYDRUS computer software packages. Vadose Zone Journal 15(7).','層狀土數值模擬與參數反推工具。'],
+ ['Graham & Lin (2011)','Controls and frequency of preferential flow occurrence: A 175-event analysis. Vadose Zone Journal 10.','多事件優先流統計；事件定義參考。'],
+ ['Soil Systems (2026) 10(1):8','Non-invasive soil texture prediction using machine learning and multi-source environmental data. doi:10.3390/soilsystems10010008','以 LSTM 編碼水分時間序列推估質地等級；留一土壤交叉驗證準確率 0.54。'],
+ ['Witkowski & Grobelny (2024)','Dual-frequency soil moisture meter method for simultaneous estimation of soil moisture and conductivity. Sensors 24(10):2969. doi:10.3390/s24102969','用兩個頻率同時估水分與導電度；日後要量鹽分的方法參考。'],
+ ['資料與原廠文件','Campbell Scientific EnviroSCAN 型錄、SoilVUE10 產品頁；METER TEROS 10、TEROS 12 產品頁與手冊；TI TLC555 資料表。','數據與規格來源。']];
+function refs(id,list,sz){$('#'+id).innerHTML='<table class="reftbl">'+list.map(([a,c,w],k)=>`<tr><td class="m" style="width:50px;color:#B3261E;font-size:${sz}px">${String(k+1).padStart(2,'0')}</td><td style="width:22%;font-size:${sz}px"><b>${a}</b></td><td style="font-size:${sz}px">${c}</td><td style="width:30%;font-size:${sz}px" class="mut">${w}</td></tr>`).join('')+'</table>'}
+refs('refMust',MUST,22);refs('refExt',EXT,23);
+
+/* ===========================================
+   31 CLOSING — rain into the strata
+   =========================================== */
+FX.end={init(s){const g=$('#endDrops',s);this.d=[];for(let i=0;i<40;i++)this.d.push({c:el('line',{stroke:P.water,'stroke-width':3,'stroke-linecap':'round',opacity:.7},g),x:Math.random()*1920,y:Math.random()*700,v:300+Math.random()*250});this.w=0},
+  enter(){this.w=0},
+  tick(s,dt){this.d.forEach(d=>{d.y+=d.v*dt;if(d.y>715){d.y=-30;d.x=60+Math.random()*1800}d.c.setAttribute('x1',d.x);d.c.setAttribute('x2',d.x-4);d.c.setAttribute('y1',d.y);d.c.setAttribute('y2',d.y+18)});this.w=Math.min(304,this.w+dt*18);$('#endWet').setAttribute('height',this.w)}};
+
+/* ===========================================
+   BOOT — init FX, start deck, single rAF loop for the active slide only
+   =========================================== */
+$$('.slide').forEach(s=>{const fx=FX[s.dataset.fx];if(fx&&fx.init){try{fx.init(s)}catch(e){console.error('init',s.dataset.fx,e)}}});
+const deck=new Deck();
+let last=performance.now();
+function loop(t){const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;const s=deck.cur(),fx=s&&FX[s.dataset.fx];if(fx&&fx.tick){try{fx.tick(s,dt,t/1000)}catch(e){console.error(e)}}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
