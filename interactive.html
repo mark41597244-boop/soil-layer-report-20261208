@@ -213,10 +213,10 @@ tr.mine td{background:rgba(179,38,30,.08)}
   <h2 class="ttl rv">五個部分</h2>
   <div class="area strata" style="bottom:120px">
     <div class="st rv" data-go="3" style="--bg:var(--loam);--fg:var(--ink);--d:.05"><span class="pn">PART I</span><b>研究主題與土壤結構</b><span class="ds">研究問題・過往經驗・土壤結構・層界訊號・保水能力・實驗用土</span><span class="pg">03–10</span></div>
-    <div class="st rv" data-go="13" style="--bg:var(--water);--fg:#F2EEE2;--d:.12"><span class="pn">PART II</span><b>感測器分析與選擇</b><span class="ds">電容和水・振盪電路・三大干擾・感測器比較</span><span class="pg">11–15</span></div>
-    <div class="st rv" data-go="19" style="--bg:var(--sand);--fg:var(--ink);--d:.19"><span class="pn">PART III</span><b>深度、範圍與事件特徵</b><span class="ds">5／15／25 cm・薄層反例・入滲模擬・三個特徵・能偵測什麼</span><span class="pg">16–21</span></div>
-    <div class="st rv" data-go="24" style="--bg:var(--clay);--fg:#F2EEE2;--d:.26"><span class="pn">PART IV</span><b>實驗設計</b><span class="ds">四道關卡・48 次裝填・灌溉控制</span><span class="pg">22–25</span></div>
-    <div class="st rv" data-go="29" style="--bg:var(--map2);--fg:var(--ink);--d:.33"><span class="pn">PART V</span><b>研究目的與文獻</b><span class="ds">研究的目的・定位矩陣・必讀文獻・延伸文獻</span><span class="pg">26–31</span></div>
+    <div class="st rv" data-go="11" style="--bg:var(--water);--fg:#F2EEE2;--d:.12"><span class="pn">PART II</span><b>感測器分析與選擇</b><span class="ds">電容和水・振盪電路・三大干擾・感測器比較</span><span class="pg">11–15</span></div>
+    <div class="st rv" data-go="16" style="--bg:var(--sand);--fg:var(--ink);--d:.19"><span class="pn">PART III</span><b>深度、範圍與事件特徵</b><span class="ds">5／15／25 cm・薄層反例・入滲模擬・三個特徵・能偵測什麼</span><span class="pg">16–21</span></div>
+    <div class="st rv" data-go="22" style="--bg:var(--clay);--fg:#F2EEE2;--d:.26"><span class="pn">PART IV</span><b>實驗設計</b><span class="ds">四道關卡・48 次裝填・灌溉控制</span><span class="pg">22–25</span></div>
+    <div class="st rv" data-go="26" style="--bg:var(--map2);--fg:var(--ink);--d:.33"><span class="pn">PART V</span><b>研究目的與文獻</b><span class="ds">研究的目的・定位矩陣・必讀文獻・延伸文獻</span><span class="pg">26–31</span></div>
   </div>
   <div class="hint rv" style="--d:.6;left:72px;bottom:66px">游標移到土層上看內容，點一下直接跳過去</div>
 </section>
@@ -786,8 +786,9 @@ FX.w9={N:60,init(s){this.col=$('#w9Col',s).getContext('2d');this.ch=$('#w9Chart'
     $('#w9Msg').innerHTML=this.mode==='perch'?'阻水：水卡在介面上方 → <b>上層很快飽和並長時間維持，下層延遲、緩慢上升</b>':'毛細屏障：細土把水吸住 → <b>上層先接近飽和，下層延遲後陡升</b>'},
   sim(dt){const c=this.c,N=this.N,rainOn=this.t<14;if(rainOn){const a=c[0];a.th=Math.min(a.m.ts,a.th+0.9*dt)}
     for(let i=N-1;i>=0;i--){const a=c[i],Se=Math.max(0,(a.th-a.m.tr)/(a.m.ts-a.m.tr));let q;
-      if(i===N-1){q=Math.min(a.m.k,1)*0.08*Math.pow(Se,4)*dt;a.th-=Math.min(q,a.th-a.m.tr);continue}
+      if(i===N-1){q=Math.min(a.m.k,1)*(this.lo===MW.C?2:0.08)*Math.pow(Se,4)*dt;a.th-=Math.min(q,a.th-a.m.tr);continue}
       const b=c[i+1];if(a.m!==b.m&&a.m===MW.C&&b.m===MW.S){q=Se>0.85?3*(Se-0.85)/0.15*dt:0}
+      else if(this.lo===MW.C&&b.m===MW.C){const Sb=Math.max(0,(b.th-b.m.tr)/(b.m.ts-b.m.tr));q=(a.m!==b.m?.25*Math.pow(Se,3):.05*Math.pow(Se,3)+8*Se*Se*Math.max(0,Se-Sb))*dt}
       else{const k=Math.min(a.m.k,b.m.k);q=k*2.2*Math.pow(Se,3)*dt}
       q=Math.min(q,a.th-a.m.tr,b.m.ts-b.th);if(q>0){a.th-=q;b.th+=q}}
     this.t+=dt},
@@ -815,7 +816,7 @@ FX.vg={init(s){const c=$('#vgChart',s),x0=90,y0=20,w=870,h=440;this.X=l=>x0+(l+2
   VG.forEach(p=>{let d='';for(let l=-2;l<=2;l+=.02)d+=(d?'L':'M')+this.X(l).toFixed(1)+' '+this.Y(vgTh(p,Math.pow(10,l))).toFixed(1);el('path',{d,fill:'none',stroke:p[6],'stroke-width':5,class:'draw'},c)});
   this.line=el('line',{y1:y0,y2:y0+h,stroke:P.red,'stroke-width':2.5,'stroke-dasharray':'6 5'},c);this.dots=VG.map(p=>el('circle',{r:9,fill:p[6],stroke:P.ink,'stroke-width':2},c));
   $('#vgRead',s).innerHTML=VG.map((p,i)=>`<div class="box" style="padding:14px 18px"><div class="slbl" style="margin:0 0 4px"><span class="sw" style="background:${p[6]}"></span>${p[0]}</div><div class="stat" id="vgR${i}" style="font-size:40px;color:${p[6]}">–</div></div>`).join('');
-  $('#ksBars',s).innerHTML=VG.map((p,i)=>`<div style="display:flex;align-items:center;gap:14px;margin:12px 0"><span style="width:90px;font:600 24px var(--serif)">${p[0]}</span><div style="flex:1;height:40px;border:2px solid #1D1B17;background:#fbfaf6"><div class="ksb" data-w="${Math.log10(p[5])/3*100}" style="height:100%;width:0;background:${p[7]};transition:width 1.6s var(--ease) ${.2+i*.2}s"></div></div><span class="m" style="width:110px;font-size:24px;font-weight:600">${p[5]}</span></div>`).join('')+'<div class="m" style="display:flex;justify-content:space-between;margin-left:104px;margin-right:124px;font-size:18px;color:#7a7466"><span>1</span><span>10</span><span>100</span><span>1000</span></div>';
+  $('#ksBars',s).innerHTML=VG.map((p,i)=>`<div style="display:flex;align-items:center;gap:14px;margin:12px 0"><span style="width:90px;font:600 24px var(--serif)">${p[0]}</span><div style="flex:1;height:40px;border:2px solid #1D1B17;background:#fbfaf6"><div class="ksb" data-w="${Math.log10(p[5])/3*100}" style="height:100%;width:0;background:${p[6]};transition:width 1.6s var(--ease) ${.2+i*.2}s"></div></div><span class="m" style="width:110px;font-size:24px;font-weight:600">${p[5]}</span></div>`).join('')+'<div class="m" style="display:flex;justify-content:space-between;margin-left:104px;margin-right:124px;font-size:18px;color:#7a7466"><span>1</span><span>10</span><span>100</span><span>1000</span></div>';
   $('#vgH',s).addEventListener('input',()=>this.upd());this.upd()},
   enter(s){$$('.ksb',s).forEach(b=>b.style.width=0);$$('#vgChart .draw',s).forEach(p=>p.classList.remove('on'));requestAnimationFrame(()=>requestAnimationFrame(()=>{$$('.ksb',s).forEach(b=>b.style.width=b.dataset.w+'%');$$('#vgChart .draw',s).forEach(p=>p.classList.add('on'))}))},
   upd(){const l=+$('#vgH').value,h=Math.pow(10,l);$('#vgHo').textContent=(h<1?h.toFixed(2):h<10?h.toFixed(1):h.toFixed(0))+' m';const x=this.X(l);this.line.setAttribute('x1',x);this.line.setAttribute('x2',x);
